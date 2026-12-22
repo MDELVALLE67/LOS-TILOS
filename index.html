@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complejo Deportivo Los Tilos, Renca</title>
+<style>
+:root{--v:#17664a;--l:#cfdad4}
+*{box-sizing:border-box}
+body{margin:0;font:16px system-ui,sans-serif;background:#f3f6f4;color:#14271f}
+header{background:var(--v);color:#fff;padding:16px;border-bottom:4px double #fff}
+h1{margin:0;font-size:1.4rem}
+main{max-width:900px;margin:auto;padding:12px}
+form,nav,.fila{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+input,select,button,a.b{font:inherit;padding:9px;border:1px solid var(--l);border-radius:6px;background:#fff;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button.on,form button{background:var(--v);color:#fff}
+.fila{background:#fff;border-left:4px solid var(--v);padding:10px;align-items:center;justify-content:space-between}
+[hidden]{display:none!important}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;width:100%}
+.horas input{position:absolute;opacity:0}.horas span{display:block;text-align:center;padding:10px;border:2px solid var(--v);border-radius:6px;background:#fff;color:#14271f}
+.horas :checked+span{background:var(--v);color:#fff}.horas :focus-visible+span{outline:3px solid #e0a100}.horas :disabled+span{border-color:var(--l);color:#777;text-decoration:line-through}
+@media(max-width:600px){form>input,form>select,form>button{width:100%}}
+</style>
+</head>
+<body>
+<header><h1>Complejo Deportivo Los Tilos</h1>Reserva de canchas en Renca</header>
+<main>
+<p id="msg" aria-live="polite"></p>
+<section id="acceso">
+ <form id="login">
+  <input name="nombre" placeholder="Nombre (solo registro)">
+  <input name="fono" type="tel" placeholder="Teléfono (solo registro)">
+  <input name="email" type="email" placeholder="Correo" required>
+  <input name="clave" type="password" placeholder="Clave (mínimo 6)" minlength="6" required>
+  <button value="entrar">Entrar</button><button value="crear">Crear cuenta</button>
+ </form>
+ <button id="olvide">Olvidé mi clave</button>
+</section>
+<section id="app" hidden>
+ <p><a href="admin.html" class="b adm">Panel de gestión</a></p>
+ <nav><button data-t="reservar" class="on">Reservar</button><button data-t="reservas">Reservas</button><button data-t="canchas" class="adm">Canchas</button><button data-t="gastos" class="adm">Gastos</button><button id="salir">Salir</button></nav>
+ <form id="f"></form>
+ <div id="lista"></div>
+</section>
+</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,writeBatch,onSnapshot,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE
+const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
+// Link de cobro (Mercado Pago, Flow, etc.). Vacío = sin botón.
+const LINK_PAGO='';
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const plata=n=>'$'+Number(n||0).toLocaleString('es-CL');
+const hoy=()=>new Date().toLocaleDateString('sv');
+const msg=t=>$('#msg').textContent=t;
+if(!firebaseConfig.apiKey){msg('Falta pegar la configuración de Firebase en index.html.');throw 0}
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
+
+let user,admin=false,tab='reservar',canchas=[],reservas=[],gastos=[],ocupadas=[],fecha=hoy(),cancha='',subs=[],subDia;
+const error=e=>msg('No se pudo completar: '+(e.code||e.message));
+const escuchar=(ref,fn)=>onSnapshot(ref,s=>{fn(s.docs.map(d=>({...d.data(),id:d.id})));pintar()},error);
+const dia=()=>{subDia?.();ocupadas=[];subDia=escuchar(query(collection(db,'slots'),where('fecha','==',fecha)),d=>ocupadas=d.map(x=>x.id))};
+
+onAuthStateChanged(auth,async u=>{
+ subs.forEach(s=>s());subDia?.();subs=[];canchas=[];reservas=[];gastos=[];admin=false;tab='reservar';
+ user=u;$('#acceso').hidden=!!u;$('#app').hidden=!u;
+ if(!u)return;
+ try{admin=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){error(e)}
+ document.querySelectorAll('.adm').forEach(b=>b.hidden=!admin);
+ subs=[escuchar(collection(db,'canchas'),d=>canchas=d),
+  escuchar(admin?collection(db,'reservas'):query(collection(db,'reservas'),where('uid','==',u.uid)),d=>reservas=d)];
+ if(admin)subs.push(escuchar(collection(db,'gastos'),d=>gastos=d));
+ dia();pintar();
+});
+
+$('#login').onsubmit=async e=>{
+ e.preventDefault();msg('');
+ const d=Object.fromEntries(new FormData(e.target));
+ try{
+  if(e.submitter.value==='crear'){
+   if(!d.nombre||!d.fono)return msg('Escribe tu nombre y teléfono.');
+   localStorage.setItem('perfil',JSON.stringify({nombre:d.nombre,fono:d.fono}));
+   const c=await createUserWithEmailAndPassword(auth,d.email,d.clave);
+   await updateProfile(c.user,{displayName:d.nombre});
+  }else await signInWithEmailAndPassword(auth,d.email,d.clave);
+  e.target.reset();
+ }catch(x){error(x)}
+};
+$('#olvide').onclick=()=>{
+ const m=$('#login').email.value;
+ if(!m)return msg('Escribe tu correo arriba.');
+ sendPasswordResetEmail(auth,m).then(()=>msg('Revisa tu correo.'),error);
+};
+$('#salir').onclick=()=>signOut(auth);
+
+function pintar(){
+ if(!user)return;
+ document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ const f=$('#f'),l=$('#lista');
+ // no borrar lo que se está escribiendo
+ if(f.dataset.t!==tab||tab==='reservar'){
+  const prev=Object.fromEntries(new FormData(f));
+  f.dataset.t=tab;
+  if(!canchas.some(c=>c.id===cancha))cancha=canchas[0]?.id||'';
+  let p={};try{p=JSON.parse(localStorage.getItem('perfil'))||{}}catch{}
+  const horas=Array.from({length:(canchas.find(c=>c.id===cancha)?.cierre||23)-7},(_,i)=>i+7);
+  f.innerHTML=tab==='reservar'?`<select name="cancha">${canchas.map(c=>`<option value="${c.id}" ${c.id===cancha?'selected':''}>${esc(c.nombre)} (${plata(c.precio)})</option>`).join('')}</select>
+   <input name="fecha" type="date" min="${hoy()}" value="${fecha}" required>
+   <div class="horas">${horas.map(h=>{const no=ocupadas.includes(`${cancha}_${fecha}_${h}`)||new Date(`${fecha}T00:00`).setHours(h)<=Date.now();return `<label><input type="radio" name="hora" value="${h}" required ${no?'disabled':prev.hora==h?'checked':''}><span>${h}:00</span></label>`}).join('')}</div>
+   <input name="nombre" placeholder="Nombre" value="${esc(prev.nombre??p.nombre??user.displayName)}" required>
+   <input name="fono" type="tel" placeholder="Teléfono" value="${esc(prev.fono??p.fono)}" required>
+   <button>Reservar hora</button>`
+  :tab==='canchas'?'<input name="nombre" placeholder="Cancha" required><input name="precio" type="number" min="0" placeholder="Precio por hora" required><button>Agregar cancha</button>'
+  :tab==='gastos'?'<input name="fecha" type="date" required><input name="detalle" placeholder="Detalle" required><input name="monto" type="number" min="0" placeholder="Monto" required><button>Agregar gasto</button>':'';
+ }
+ const fila=(t,b='')=>`<div class="fila"><span>${t}</span><span>${b}</span></div>`;
+ const borrar=id=>`<button data-del="${esc(id)}">Eliminar</button>`;
+ if(tab==='reservas'){
+  const suma=(a,k)=>a.reduce((s,x)=>s+Number(x[k]),0),cob=suma(reservas.filter(r=>r.pago==='Pagado'),'precio'),gas=suma(gastos,'monto');
+  l.innerHTML=(admin?`<p>Cobrado ${plata(cob)}, gastos ${plata(gas)}, saldo ${plata(cob-gas)}</p>`:'')+
+  [...reservas].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora).map(r=>fila(
+   `${r.fecha} ${r.hora}:00, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${esc(r.fono)}, ${plata(r.precio)}, ${esc(r.pago)}`,
+   (admin&&r.pago!=='Pagado'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
+   (!admin&&r.pago!=='Pagado'&&LINK_PAGO?`<a class="b" href="${LINK_PAGO}" target="_blank" rel="noopener">Pagar</a> `:'')+
+   (admin||r.pago!=='Pagado'?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
+ }else if(tab==='canchas')l.innerHTML=canchas.map(c=>fila(`${esc(c.nombre)}, ${plata(c.precio)}`,borrar(c.id))).join('');
+ else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
+ else l.innerHTML=(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<p>Quincho: $45.000 por jornada. Food truck: $42.000 al mes. Consultar en administración.</p>';
+}
+
+$('#f').onchange=e=>{
+ if(tab!=='reservar')return;
+ if(e.target.name==='cancha'){cancha=e.target.value;pintar()}
+ if(e.target.name==='fecha'){fecha=e.target.value||hoy();dia();pintar()}
+};
+$('#f').onsubmit=async e=>{
+ e.preventDefault();msg('');
+ const d=Object.fromEntries(new FormData(e.target));
+ try{
+  if(tab==='canchas')await addDoc(collection(db,'canchas'),{nombre:d.nombre,precio:+d.precio});
+  else if(tab==='gastos')await addDoc(collection(db,'gastos'),{...d,monto:+d.monto});
+  else{
+   const c=canchas.find(x=>x.id===d.cancha);
+   if(!c||!d.hora)return msg('No hay horas disponibles.');
+   const id=`${c.id}_${d.fecha}_${d.hora}`,b=writeBatch(db);
+   b.set(doc(db,'slots',id),{uid:user.uid,fecha:d.fecha});
+   b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:d.fecha,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:'Pendiente'});
+   await b.commit();msg('Hora reservada.');return;
+  }
+  e.target.reset();
+ }catch(x){error(x)}
+};
+
+$('#app').onclick=async e=>{
+ const d=e.target.dataset;
+ try{
+  if(d.base)for(const [id,nombre,precio,cierre] of [['c1','Cancha 1 Norte',25000,23],['c2','Cancha 2 Sur',25000,23],['pista','Pista atlética',8000,20],['sala','Sala multiuso',15000,23]])await setDoc(doc(db,'canchas',id),{nombre,precio,cierre});
+  if(d.t){tab=d.t;msg('');pintar()}
+  if(d.pagar)await updateDoc(doc(db,'reservas',d.pagar),{pago:'Pagado'});
+  if(d.anular&&confirm('¿Anular la reserva?')){const b=writeBatch(db);b.delete(doc(db,'reservas',d.anular));b.delete(doc(db,'slots',d.anular));await b.commit()}
+  if(d.del&&confirm('¿Eliminar?'))await deleteDoc(doc(db,tab,d.del));
+ }catch(x){error(x)}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,2758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complejo Deportivo Los Tilos — Sistema de Gestión</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --verde:#1a4a2e;--verde-m:#2d7a4f;--verde-l:#4caf78;--verde-xl:#e8f5ee;
+  --arena:#f4f1eb;--carbon:#1c1c1c;--gris:#6b7280;--gris-l:#e5e7eb;--gris-xl:#f9fafb;
+  --blanco:#fff;--peligro:#b91c1c;--alerta:#d97706;--info:#1d6fa4;
+  --r:10px;--r-sm:6px;--sombra:0 1px 8px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--arena);color:var(--carbon);min-height:100vh;display:flex;}
+
+/* SIDEBAR */
+.sidebar{width:230px;min-height:100vh;background:var(--verde);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;}
+.sidebar-logo{padding:22px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);}
+.sidebar-logo h1{font-size:14px;font-weight:600;color:#fff;line-height:1.4;}
+.sidebar-logo span{font-size:10px;color:rgba(255,255,255,.45);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;}
+.nav-section{padding:14px 14px 3px;font-size:10px;font-weight:500;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 14px;margin:1px 7px;border-radius:var(--r-sm);cursor:pointer;font-size:13px;color:rgba(255,255,255,.65);transition:all .15s;border:none;background:none;width:calc(100% - 14px);text-align:left;}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+.nav-item.active{background:var(--verde-m);color:#fff;font-weight:500;}
+.nav-icon{font-size:14px;width:16px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:14px;border-top:1px solid rgba(255,255,255,.1);font-size:10px;color:rgba(255,255,255,.3);}
+
+/* MAIN */
+.main{margin-left:230px;flex:1;min-height:100vh;}
+.topbar{background:var(--blanco);border-bottom:1px solid var(--gris-l);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;gap:12px;}
+.topbar-left{display:flex;align-items:center;gap:14px;}
+.topbar-title{font-size:14px;font-weight:500;}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.badge-live{background:#e8f5ee;color:var(--verde-m);font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;font-family:'DM Mono',monospace;white-space:nowrap;}
+.topbar-date{font-size:11px;color:var(--gris);font-family:'DM Mono',monospace;white-space:nowrap;}
+
+/* FILTRO FECHAS */
+.fecha-bar{background:var(--blanco);border-bottom:1px solid var(--gris-l);padding:10px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.fecha-bar label{font-size:12px;color:var(--gris);font-weight:500;}
+.fecha-bar input[type=date]{padding:5px 10px;border:1px solid var(--gris-l);border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:12px;color:var(--carbon);background:var(--blanco);}
+.fecha-bar input[type=date]:focus{outline:none;border-color:var(--verde-m);}
+.btn-aplicar{padding:5px 14px;background:var(--verde-m);color:#fff;border:none;border-radius:var(--r-sm);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-aplicar:hover{background:var(--verde);}
+.periodo-badge{font-size:11px;color:var(--verde-m);font-weight:500;padding:3px 10px;background:var(--verde-xl);border-radius:20px;font-family:'DM Mono',monospace;}
+.export-btns{display:flex;gap:6px;margin-left:auto;}
+.btn-exp{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:1px solid var(--gris-l);border-radius:var(--r-sm);font-size:11px;font-weight:500;cursor:pointer;background:var(--blanco);color:var(--carbon);font-family:'DM Sans',sans-serif;transition:all .12s;}
+.btn-exp:hover{background:var(--gris-xl);border-color:var(--gris);}
+.btn-exp.pdf{border-color:#e53e3e;color:#e53e3e;}
+.btn-exp.pdf:hover{background:#fff5f5;}
+.btn-exp.excel{border-color:#276749;color:#276749;}
+.btn-exp.excel:hover{background:#f0fff4;}
+.btn-exp.word{border-color:#1d6fa4;color:#1d6fa4;}
+.btn-exp.word:hover{background:#ebf8ff;}
+.btn-exp.print{border-color:var(--gris);color:var(--gris);}
+.btn-exp.print:hover{background:var(--gris-xl);}
+
+/* PANELS */
+.panel{display:none;padding:22px 24px;}
+.panel.active{display:block;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px;}
+.kpi-card{background:var(--blanco);border-radius:var(--r);padding:16px;box-shadow:var(--sombra);border-left:3px solid var(--verde-l);position:relative;overflow:hidden;}
+.kpi-card::after{content:'';position:absolute;top:-20px;right:-20px;width:70px;height:70px;border-radius:50%;opacity:.04;background:var(--carbon);}
+.kpi-card.alerta{border-left-color:var(--alerta);}
+.kpi-card.peligro{border-left-color:var(--peligro);}
+.kpi-card.info{border-left-color:var(--info);}
+.kpi-label{font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;}
+.kpi-value{font-size:24px;font-weight:600;color:var(--carbon);}
+.kpi-sub{font-size:10px;color:var(--gris);margin-top:3px;}
+.kpi-delta{font-size:10px;font-weight:500;margin-top:4px;}
+.kpi-delta.up{color:var(--verde-m);}
+.kpi-delta.down{color:var(--peligro);}
+
+/* LAYOUT */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+@media(max-width:960px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+/* CARD */
+.card{background:var(--blanco);border-radius:var(--r);box-shadow:var(--sombra);overflow:hidden;}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--gris-l);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.card-title{font-size:13px;font-weight:500;}
+.card-body{padding:16px 18px;}
+
+/* TABLA */
+.tabla{width:100%;border-collapse:collapse;font-size:12.5px;}
+.tabla th{text-align:left;padding:8px 12px;color:var(--gris);font-weight:500;font-size:10px;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--gris-l);background:var(--gris-xl);}
+.tabla td{padding:9px 12px;border-bottom:1px solid var(--gris-l);}
+.tabla tr:last-child td{border-bottom:none;}
+.tabla tbody tr:hover td{background:var(--verde-xl);}
+
+/* BADGES */
+.st{display:inline-block;font-size:10px;font-weight:500;padding:2px 9px;border-radius:20px;}
+.st-ok{background:#e8f5ee;color:#1a6e3e;}
+.st-alerta{background:#fef3c7;color:#92400e;}
+.st-peligro{background:#fee2e2;color:#991b1b;}
+.st-info{background:#dbeafe;color:#1e40af;}
+.st-gris{background:var(--gris-l);color:var(--gris);}
+
+/* FORM */
+.form-group{margin-bottom:12px;}
+.form-label{display:block;font-size:11px;font-weight:500;margin-bottom:4px;color:var(--carbon);}
+.form-input,.form-select,.form-textarea{width:100%;padding:8px 11px;border:1px solid var(--gris-l);border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:12.5px;color:var(--carbon);background:var(--blanco);transition:border-color .15s;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--verde-m);}
+.form-textarea{resize:vertical;min-height:72px;}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* BOTONES */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--verde-m);color:#fff;}
+.btn-primary:hover{background:var(--verde);}
+.btn-outline{background:transparent;color:var(--verde-m);border:1px solid var(--verde-m);}
+.btn-outline:hover{background:var(--verde-xl);}
+.btn-danger{background:var(--peligro);color:#fff;}
+.btn-sm{padding:4px 11px;font-size:11px;}
+
+/* PROGRESS */
+.prog-bg{background:var(--gris-l);border-radius:20px;height:7px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:20px;background:var(--verde-l);transition:width .4s;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--blanco);border-radius:var(--r);width:500px;max-width:95vw;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.18);}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--gris-l);display:flex;align-items:center;justify-content:space-between;}
+.modal-body{padding:20px;}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--gris-l);display:flex;gap:8px;justify-content:flex-end;}
+.close-btn{background:none;border:none;font-size:20px;cursor:pointer;color:var(--gris);line-height:1;}
+.close-btn:hover{color:var(--carbon);}
+
+/* ALERT */
+.alert-banner{padding:10px 14px;border-radius:var(--r-sm);font-size:12.5px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.alert-ok{background:#e8f5ee;color:#1a6e3e;border-left:3px solid var(--verde-l);}
+.alert-warn{background:#fef3c7;color:#92400e;border-left:3px solid var(--alerta);}
+.alert-danger{background:#fee2e2;color:#991b1b;border-left:3px solid var(--peligro);}
+
+/* HORARIO */
+.horario-grid{display:grid;grid-template-columns:64px repeat(7,1fr);gap:2px;font-size:10px;}
+.hora-label{padding:5px 3px;color:var(--gris);text-align:right;font-family:'DM Mono',monospace;font-size:10px;}
+.dia-header{padding:5px 3px;text-align:center;font-weight:500;font-size:10px;color:var(--gris);background:var(--gris-xl);border-radius:3px;}
+.slot{padding:5px 3px;border-radius:3px;text-align:center;cursor:pointer;min-height:30px;font-size:9px;display:flex;align-items:center;justify-content:center;transition:all .1s;line-height:1.2;}
+.slot-libre{background:var(--verde-xl);color:var(--verde-m);}
+.slot-libre:hover{background:var(--verde-l);color:#fff;}
+.slot-ocupado{background:var(--verde-m);color:#fff;font-weight:500;}
+.slot-mantencion{background:#fef3c7;color:#92400e;}
+.slot-bloqueado{background:var(--gris-l);color:var(--gris);cursor:default;}
+
+/* KPI INDICATOR */
+.kpi-ind{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--gris-l);}
+.kpi-ind:last-child{border-bottom:none;}
+.kpi-ind-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.kpi-ind-label{font-size:12.5px;flex:1;}
+.kpi-ind-val{font-size:13px;font-weight:500;font-family:'DM Mono',monospace;}
+.kpi-ind-meta{font-size:10px;color:var(--gris);}
+
+/* TABS */
+.tabs{display:flex;gap:3px;border-bottom:1px solid var(--gris-l);margin-bottom:16px;}
+.tab-btn{padding:8px 15px;font-size:12.5px;border:none;background:transparent;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--gris);border-bottom:2px solid transparent;transition:all .15s;}
+.tab-btn.active{color:var(--verde-m);border-bottom-color:var(--verde-m);font-weight:500;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* FIN BARRAS */
+.fin-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.fin-label{font-size:11.5px;color:var(--carbon);min-width:155px;}
+.fin-bg{flex:1;background:var(--gris-l);border-radius:20px;height:9px;overflow:hidden;}
+.fin-fill{height:100%;border-radius:20px;}
+.fin-val{font-size:11.5px;font-weight:500;min-width:60px;text-align:right;font-family:'DM Mono',monospace;}
+
+/* UTILIDADES */
+.mt-16{margin-top:16px;}.mt-12{margin-top:12px;}.mt-8{margin-top:8px;}.mt-20{margin-top:20px;}
+.mb-16{margin-bottom:16px;}.mb-12{margin-bottom:12px;}
+.text-sm{font-size:11.5px;}.text-gris{color:var(--gris);}.text-verde{color:var(--verde-m);}
+.text-danger{color:var(--peligro);}.fw-500{font-weight:500;}.mono{font-family:'DM Mono',monospace;}
+.flex{display:flex;}.items-center{align-items:center;}.gap-8{gap:8px;}.gap-12{gap:12px;}
+.section-title{font-size:15px;font-weight:600;color:var(--carbon);margin-bottom:4px;}
+.section-sub{font-size:12px;color:var(--gris);margin-bottom:16px;}
+
+/* ACCIONES TABLA */
+.btn-edit{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:4px;font-size:10px;font-weight:500;cursor:pointer;border:1px solid #d97706;color:#d97706;background:transparent;font-family:'DM Sans',sans-serif;transition:all .12s;}
+.btn-edit:hover{background:#fef3c7;}
+.btn-del{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:4px;font-size:10px;font-weight:500;cursor:pointer;border:1px solid #b91c1c;color:#b91c1c;background:transparent;font-family:'DM Sans',sans-serif;transition:all .12s;}
+.btn-del:hover{background:#fee2e2;}
+.btn-ver{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:4px;font-size:10px;font-weight:500;cursor:pointer;border:1px solid var(--gris-l);color:var(--gris);background:transparent;font-family:'DM Sans',sans-serif;transition:all .12s;}
+.btn-ver:hover{background:var(--gris-xl);}
+.acciones{display:flex;gap:4px;white-space:nowrap;}
+.tab-mov{display:none;}.tab-mov.active{display:block;}
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.fecha-bar,.modal-overlay,.btn,.btn-exp,.export-btns{display:none!important;}
+  .main{margin-left:0;}
+  .panel{display:block!important;padding:10px;}
+  body{background:#fff;}
+  .card{box-shadow:none;border:1px solid #ddd;}
+  @page{margin:1.5cm;}
+}
+
+/* MAPA STATUS */
+.mapa-slot{border-radius:8px;padding:14px;text-align:center;transition:transform .1s;}
+.mapa-slot:hover{transform:translateY(-2px);}
+.mapa-slot-title{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.mapa-slot-ico{font-size:20px;margin:4px 0;}
+.mapa-slot-sub{font-size:10px;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span>Sistema de Gestión</span>
+    <h1>Complejo Deportivo<br>Los Tilos — Renca</h1>
+  </div>
+  <div class="nav-section">Principal</div>
+  <button class="nav-item active" onclick="showPanel('resumen',this)"><span class="nav-icon">◉</span>Resumen General</button>
+  <div class="nav-section">Gestión</div>
+  <button class="nav-item" onclick="showPanel('reservas',this)"><span class="nav-icon">📅</span>Reservas y Horarios</button>
+  <button class="nav-item" onclick="showPanel('accesos',this)"><span class="nav-icon">🔐</span>Control de Accesos</button>
+  <button class="nav-item" onclick="showPanel('personal',this)"><span class="nav-icon">👥</span>Personal (RRHH)</button>
+  <button class="nav-item" onclick="showPanel('finanzas',this)"><span class="nav-icon">💰</span>Finanzas</button>
+  <button class="nav-item" onclick="showPanel('mantencion',this)"><span class="nav-icon">🔧</span>Mantención</button>
+  <div class="nav-section">Análisis</div>
+  <button class="nav-item" onclick="showPanel('escuelas',this)"><span class="nav-icon">🎓</span>Escuelas Deportivas</button>
+  <button class="nav-item" onclick="showPanel('kpis',this)"><span class="nav-icon">📊</span>KPIs y Métricas</button>
+  <div class="sidebar-footer">v2.1 · Sistema administrativo interno<br>Complejo Deportivo Los Tilos<br>
+    <button onclick="if(confirm('¿Limpiar todos los datos guardados?')){localStorage.clear();location.reload();}" style="margin-top:7px;padding:3px 10px;font-size:10px;border:1px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.4);border-radius:4px;cursor:pointer;font-family:inherit;">Resetear datos</button>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-title" id="topbar-title">Resumen General</div>
+      <span class="badge-live">● EN LÍNEA</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-date" id="fecha-actual"></span>
+    </div>
+  </div>
+
+  <div id="notif-banner" style="padding:8px 24px;display:none;"></div>
+
+  <!-- BARRA DE FECHAS + EXPORTAR -->
+  <div class="fecha-bar">
+    <label>Período:</label>
+    <input type="date" id="fecha-desde" value="2025-06-01">
+    <span style="font-size:12px;color:var(--gris);">→</span>
+    <input type="date" id="fecha-hasta" value="2025-06-30">
+    <button class="btn-aplicar" onclick="aplicarFiltro()">Aplicar</button>
+    <div style="display:flex;gap:4px;margin-left:4px;">
+      <button class="btn-exp" onclick="setPeriodo('mes')" style="font-size:10px;padding:4px 9px;">Este mes</button>
+      <button class="btn-exp" onclick="setPeriodo('anterior')" style="font-size:10px;padding:4px 9px;">Mes anterior</button>
+      <button class="btn-exp" onclick="setPeriodo('trimestre')" style="font-size:10px;padding:4px 9px;">Trimestre</button>
+    </div>
+    <span class="periodo-badge" id="periodo-label">Jun 2025</span>
+    <div class="export-btns">
+      <button class="btn-exp" onclick="generarPlanWord()" style="border-color:#1a4a2e;color:#1a4a2e;font-weight:600;" title="Descargar Plan de Trabajo completo en Word">📋 Plan Word</button>
+      <button class="btn-exp" onclick="generarPlanPDF()" style="border-color:#b91c1c;color:#b91c1c;font-weight:600;" title="Ver e imprimir Plan de Trabajo como PDF">📋 Plan PDF</button>
+      <div style="width:1px;background:var(--gris-l);margin:0 4px;"></div>
+      <button class="btn-exp print" onclick="imprimirPagina()">🖨️ Imprimir</button>
+      <button class="btn-exp pdf" onclick="exportarPDF()">📄 PDF</button>
+      <button class="btn-exp excel" onclick="exportarExcel()">📊 Excel</button>
+      <button class="btn-exp word" onclick="exportarWord()">📝 Word</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- RESUMEN -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel active" id="panel-resumen">
+    <div class="alert-banner alert-ok">✓ Sistema operativo · Período: <span id="alerta-periodo">Jun 2025</span> · 3 espacios disponibles · 2 eventos programados</div>
+
+    <div class="kpi-grid" id="kpi-resumen">
+      <div class="kpi-card"><div class="kpi-label">Reservas en período</div><div class="kpi-value" id="kr-reservas">48</div><div class="kpi-sub">Total confirmadas</div><div class="kpi-delta up">↑ +12% vs mes anterior</div></div>
+      <div class="kpi-card info"><div class="kpi-label">Ingresos del período</div><div class="kpi-value" id="kr-ingresos">$5.2M</div><div class="kpi-sub">Meta: $7.8M · 67%</div><div class="kpi-delta up">↑ +8% vs mes anterior</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">Mantenciones pendientes</div><div class="kpi-value" id="kr-mantencion">4</div><div class="kpi-sub">2 urgentes</div><div class="kpi-delta down">↓ Requiere acción</div></div>
+      <div class="kpi-card"><div class="kpi-label">Cobertura operacional</div><div class="kpi-value" id="kr-cobertura">84%</div><div class="kpi-sub">Meta: 100%</div><div class="kpi-delta up">↑ +4% vs mes anterior</div></div>
+      <div class="kpi-card"><div class="kpi-label">Visitantes en período</div><div class="kpi-value" id="kr-visitantes">3.240</div><div class="kpi-sub">Personas registradas</div><div class="kpi-delta up">↑ +6%</div></div>
+      <div class="kpi-card peligro"><div class="kpi-label">Incidencias abiertas</div><div class="kpi-value" id="kr-incidencias">2</div><div class="kpi-sub">Del período</div><div class="kpi-delta down">↑ +1 vs mes anterior</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Estado actual del complejo</span><button class="btn btn-outline btn-sm" onclick="showPanel('reservas',null)">Ver reservas</button></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="mapa-slot" style="background:var(--verde-xl);border:2px solid var(--verde-l);">
+              <div class="mapa-slot-title" style="color:var(--verde-m);">Cancha 1</div>
+              <div class="mapa-slot-ico">⚽</div>
+              <div><span class="st st-ok">LIBRE</span></div>
+              <div class="mapa-slot-sub" style="color:var(--gris);">Fútbol 11 · Pasto sint.</div>
+            </div>
+            <div class="mapa-slot" style="background:#e8f0fe;border:2px solid #93c5fd;">
+              <div class="mapa-slot-title" style="color:#1e40af;">Cancha 2</div>
+              <div class="mapa-slot-ico">⚽</div>
+              <div><span class="st st-info">RESERVADO</span></div>
+              <div class="mapa-slot-sub" style="color:var(--gris);">Club Renca FC · 18–20h</div>
+            </div>
+            <div class="mapa-slot" style="background:#fef3c7;border:2px solid #fcd34d;">
+              <div class="mapa-slot-title" style="color:#92400e;">Pista Atlética</div>
+              <div class="mapa-slot-ico">🏃</div>
+              <div><span class="st st-alerta">MANTENCIÓN</span></div>
+              <div class="mapa-slot-sub" style="color:var(--gris);">Pintura carriles 3–6</div>
+            </div>
+            <div class="mapa-slot" style="background:var(--verde-xl);border:2px solid var(--verde-l);">
+              <div class="mapa-slot-title" style="color:var(--verde-m);">Quincho</div>
+              <div class="mapa-slot-ico">🏕️</div>
+              <div><span class="st st-ok">LIBRE</span></div>
+              <div class="mapa-slot-sub" style="color:var(--gris);">Disponible para reserva</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Actividad reciente del período</span></div>
+        <div class="card-body" style="padding:0;">
+          <table class="tabla" id="tabla-actividad">
+            <thead><tr><th>Fecha</th><th>Evento</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="tbody-actividad"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-header"><span class="card-title">Ejes estratégicos del complejo</span></div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div style="padding:14px;background:var(--verde-xl);border-radius:8px;border-left:3px solid var(--verde-l);">
+            <div style="font-size:12.5px;font-weight:600;color:var(--verde);margin-bottom:5px;">🏆 Excelencia deportiva</div>
+            <div style="font-size:11.5px;color:var(--gris);line-height:1.6;">2 canchas profesionales, pista atlética y programa formativo para niños y jóvenes de Renca.</div>
+          </div>
+          <div style="padding:14px;background:#e8f0fe;border-radius:8px;border-left:3px solid #93c5fd;">
+            <div style="font-size:12.5px;font-weight:600;color:#1e40af;margin-bottom:5px;">🤝 Integración comunitaria</div>
+            <div style="font-size:11.5px;color:var(--gris);line-height:1.6;">Parque vecinal con picnic, quinchos, foodtrucks, juegos infantiles y áreas verdes.</div>
+          </div>
+          <div style="padding:14px;background:#fef9c3;border-radius:8px;border-left:3px solid #fcd34d;">
+            <div style="font-size:12.5px;font-weight:600;color:#92400e;margin-bottom:5px;">💰 Autofinanciamiento</div>
+            <div style="font-size:11.5px;color:var(--gris);line-height:1.6;">Modelo mixto: arriendos, eventos, sponsors y escuelas deportivas. Meta cobertura &gt;100%.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-16">
+    <div class="card-header">
+      <span class="card-title">Comparativo de ingresos vs gastos — últimos 3 meses</span>
+      <span class="text-sm text-gris">Jun · Jul · Ago 2025</span>
+    </div>
+    <div class="card-body" id="grafico-comparativo" style="min-height:160px;"></div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- RESERVAS -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-reservas">
+    <div class="flex items-center mb-16" style="justify-content:space-between;">
+      <div><div class="section-title">Reservas y Horarios</div><div class="section-sub">Canchas, pista atlética y espacios comunes</div></div>
+      <button class="btn btn-primary" onclick="abrirModal('modal-reserva')">+ Nueva reserva</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('tab-horario',this)">Vista semanal</button>
+      <button class="tab-btn" onclick="showTab('tab-lista',this)">Lista del período</button>
+      <button class="tab-btn" onclick="showTab('tab-eventos',this)">Eventos y torneos</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-horario">
+
+      <!-- CONTROLES EJECUTIVOS -->
+      <div class="card mb-16" style="margin-bottom:14px;">
+        <div class="card-body" style="padding:12px 16px;">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label style="font-size:11px;font-weight:500;color:var(--gris);">Espacio:</label>
+              <select class="form-select" id="hor-espacio" onchange="renderHorario()" style="width:180px;padding:5px 10px;font-size:12px;">
+                <option value="Cancha 1">Cancha 1 — Fútbol 11</option>
+                <option value="Cancha 2">Cancha 2 — Fútbol 11</option>
+                <option value="Pista">Pista Atlética</option>
+                <option value="Quincho">Quincho</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label style="font-size:11px;font-weight:500;color:var(--gris);">Desde:</label>
+              <input type="date" id="hor-desde" class="form-input" style="width:150px;padding:5px 10px;font-size:12px;" onchange="renderHorario()">
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label style="font-size:11px;font-weight:500;color:var(--gris);">Hasta:</label>
+              <input type="date" id="hor-hasta" class="form-input" style="width:150px;padding:5px 10px;font-size:12px;" onchange="renderHorario()">
+            </div>
+            <div style="display:flex;gap:6px;margin-left:auto;">
+              <button class="btn-exp" onclick="setHorSemana('esta')" style="font-size:10px;padding:4px 10px;">Esta semana</button>
+              <button class="btn-exp" onclick="setHorSemana('prox')" style="font-size:10px;padding:4px 10px;">Próx. semana</button>
+              <button class="btn-exp" onclick="setHorSemana('mes')" style="font-size:10px;padding:4px 10px;">Este mes</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="abrirModal('modal-reserva')" style="white-space:nowrap;">+ Nuevo slot</button>
+          </div>
+          <!-- LEYENDA -->
+          <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;">
+            <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gris);"><span style="width:14px;height:14px;border-radius:3px;background:var(--verde-xl);border:1px solid var(--verde-l);display:inline-block;"></span>Libre</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gris);"><span style="width:14px;height:14px;border-radius:3px;background:#dbeafe;border:1px solid #93c5fd;display:inline-block;"></span>Reservado</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gris);"><span style="width:14px;height:14px;border-radius:3px;background:#fef3c7;border:1px solid #fcd34d;display:inline-block;"></span>Mantención</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gris);"><span style="width:14px;height:14px;border-radius:3px;background:#fee2e2;border:1px solid #fca5a5;display:inline-block;"></span>Bloqueado</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESUMEN EJECUTIVO DEL RANGO -->
+      <div id="hor-resumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;"></div>
+
+      <!-- GRILLA DE HORARIOS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="hor-titulo">Cargando...</span>
+          <span class="periodo-badge" id="hor-periodo-badge"></span>
+        </div>
+        <div class="card-body" style="overflow-x:auto;padding:12px;">
+          <div id="hor-grid-container"></div>
+        </div>
+      </div>
+
+      <!-- LISTA EJECUTIVA DE SLOTS -->
+      <div class="card" style="margin-top:14px;">
+        <div class="card-header">
+          <span class="card-title">Detalle de slots — período seleccionado</span>
+          <input class="form-input" style="width:180px;" placeholder="Buscar..." oninput="filtrarSlots(this.value)">
+        </div>
+        <div style="padding:0;">
+          <table class="tabla">
+            <thead><tr><th>Fecha</th><th>Horario</th><th>Espacio</th><th>Solicitante / Descripción</th><th>Tipo</th><th>Estado</th><th>Monto</th><th>Acciones</th></tr></thead>
+            <tbody id="tbody-slots"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="tab-panel" id="tab-lista">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Reservas del período <span id="res-count" style="font-size:10px;color:var(--gris);font-family:'DM Mono',monospace;"></span></span>
+          <input class="form-input" style="width:190px;" placeholder="Buscar..." oninput="filtrarReservas(this.value)">
+        </div>
+        <div class="card-body" style="padding:0;"><table class="tabla"><thead><tr><th>Fecha</th><th>Horario</th><th>Espacio</th><th>Solicitante</th><th>Tipo</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tbody-reservas"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-eventos">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Eventos del período</span></div>
+          <div class="card-body" style="padding:0;">
+            <table class="tabla" id="tabla-eventos-periodo"><thead><tr><th>Evento</th><th>Fecha</th><th>Espacio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tbody-eventos"></tbody></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Nueva solicitud de evento</span></div>
+          <div class="card-body">
+            <div class="form-group"><label class="form-label">Nombre del evento</label><input class="form-input" placeholder="Ej: Torneo de fútbol amateur"></div>
+            <div class="form-grid-2">
+              <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input"></div>
+              <div class="form-group"><label class="form-label">Espacio</label><select class="form-select"><option>Cancha 1</option><option>Cancha 2</option><option>Ambas canchas</option><option>Pista atlética</option><option>Exteriores</option></select></div>
+            </div>
+            <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-textarea" placeholder="Número de equipos, requerimientos..."></textarea></div>
+            <button class="btn btn-primary" onclick="alert('Solicitud enviada exitosamente.')">Enviar solicitud</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- ACCESOS -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-accesos">
+    <div class="flex items-center mb-16" style="justify-content:space-between;">
+      <div><div class="section-title">Control de Accesos y Seguridad</div><div class="section-sub">Registro de ingresos e incidencias del período</div></div>
+      <button class="btn btn-primary" onclick="abrirModal('modal-incidencia')">+ Registrar incidencia</button>
+    </div>
+
+    <div class="kpi-grid" id="kpi-accesos">
+      <div class="kpi-card"><div class="kpi-label">Ingresos en período</div><div class="kpi-value" id="acc-ingresos">3.240</div><div class="kpi-sub">Visitantes registrados</div></div>
+      <div class="kpi-card info"><div class="kpi-label">Promedio diario</div><div class="kpi-value" id="acc-promedio">108</div><div class="kpi-sub">Visitantes/día</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">Incidencias período</div><div class="kpi-value" id="acc-incidencias">3</div><div class="kpi-sub">1 abierta, 2 cerradas</div></div>
+      <div class="kpi-card"><div class="kpi-label">Aforo máximo</div><div class="kpi-value">500</div><div class="kpi-sub">Capacidad autorizada</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Ingresos por día de semana — período</span></div>
+        <div class="card-body">
+          <div style="display:flex;align-items:flex-end;gap:6px;height:100px;margin-bottom:8px;" id="chart-accesos"></div>
+          <div style="display:flex;gap:10px;margin-top:12px;">
+            <div style="flex:1;background:var(--verde-xl);border-radius:7px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:600;color:var(--verde);" id="acc-hoy">147</div><div style="font-size:10px;color:var(--gris);">Hoy</div></div>
+            <div style="flex:1;background:#e8f0fe;border-radius:7px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:600;color:#1e40af;">92</div><div style="font-size:10px;color:var(--gris);">Salieron</div></div>
+            <div style="flex:1;background:#fef3c7;border-radius:7px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:600;color:#92400e;">55</div><div style="font-size:10px;color:var(--gris);">En recinto</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Incidencias del período</span></div>
+        <div class="card-body" style="padding:0;">
+          <table class="tabla" id="tabla-incidencias"><thead><tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-incidencias"></tbody></table>
+        </div>
+        <div class="card-body" style="border-top:1px solid var(--gris-l);">
+          <div style="font-size:12px;font-weight:500;margin-bottom:10px;">Protocolos activos</div>
+          <div style="display:flex;flex-direction:column;gap:7px;font-size:12px;">
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" checked> Registro obligatorio en portería</label>
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" checked> Verificación de reserva en acceso</label>
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox"> Control de aforo en tiempo real</label>
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" checked> Protocolo primeros auxilios activo</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- PERSONAL -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-personal">
+    <div class="flex items-center mb-16" style="justify-content:space-between;">
+      <div><div class="section-title">Personal y Recursos Humanos</div><div class="section-sub">Dotación, turnos y cobertura de cargos</div></div>
+      <button class="btn btn-primary" onclick="abrirModal('modal-personal')">+ Agregar personal</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total dotación</div><div class="kpi-value">14</div><div class="kpi-sub">Meta: 15 personas</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">Vacantes activas</div><div class="kpi-value">2</div><div class="kpi-sub">Enfermero + Monitor</div></div>
+      <div class="kpi-card info"><div class="kpi-label">En turno ahora</div><div class="kpi-value">7</div><div class="kpi-sub">Turno tarde activo</div></div>
+      <div class="kpi-card"><div class="kpi-label">Costo nómina/mes</div><div class="kpi-value">$3.7M</div><div class="kpi-sub">CLP mensual</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Dotación por cargo</span></div>
+        <div class="card-body" style="padding:0;">
+          <table class="tabla">
+            <thead><tr><th>Cargo</th><th>Nº</th><th>Turno</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              <tbody id="tbody-personal"></tbody>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Turnos de hoy</span></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="background:var(--verde-xl);border-radius:7px;padding:11px;">
+              <div style="font-size:10px;color:var(--verde-m);font-weight:500;text-transform:uppercase;letter-spacing:.06em;">Turno Mañana · 07:00–15:00</div>
+              <div style="font-size:12px;color:var(--carbon);margin-top:5px;">Carolina M. (Admin.) · Pedro S. (Guardia) · Tomás V. (Aux.)</div>
+            </div>
+            <div style="background:#e8f0fe;border-radius:7px;padding:11px;">
+              <div style="font-size:10px;color:#1e40af;font-weight:500;text-transform:uppercase;letter-spacing:.06em;">Turno Tarde · 15:00–22:00</div>
+              <div style="font-size:12px;color:var(--carbon);margin-top:5px;">Luis A. (Encarg.) · Ana F. (Guardia) · Rodrigo P. (Aux.) · Coach Marta</div>
+            </div>
+            <div style="background:var(--gris-l);border-radius:7px;padding:11px;">
+              <div style="font-size:10px;color:var(--gris);font-weight:500;text-transform:uppercase;letter-spacing:.06em;">Turno Noche · 22:00–07:00</div>
+              <div style="font-size:12px;color:var(--carbon);margin-top:5px;">Guardia nocturno (contrato externo)</div>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <div style="font-size:12px;font-weight:500;margin-bottom:10px;">Cobertura de áreas críticas</div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Seguridad</span><span class="mono">3/3</span></div><div class="prog-bg"><div class="prog-fill" style="width:100%;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Entrenadores</span><span class="mono">2/3</span></div><div class="prog-bg"><div class="prog-fill" style="width:67%;background:var(--alerta);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Enfermería</span><span class="mono">0/1</span></div><div class="prog-bg"><div class="prog-fill" style="width:0%;background:var(--peligro);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Mantención</span><span class="mono">2/2</span></div><div class="prog-bg"><div class="prog-fill" style="width:100%;"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- FINANZAS -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-finanzas">
+    <div class="flex items-center mb-16" style="justify-content:space-between;">
+      <div><div class="section-title">Gestión Financiera</div><div class="section-sub">Ingresos, egresos y cobertura operacional del período</div></div>
+      <button class="btn btn-primary" onclick="abrirModal('modal-ingreso')">+ Registrar movimiento</button>
+    </div>
+
+    <div class="kpi-grid" id="kpi-finanzas">
+      <div class="kpi-card info"><div class="kpi-label">Ingresos período</div><div class="kpi-value mono" id="fin-ingresos">$5.2M</div><div class="kpi-sub">Meta: $7.8M</div></div>
+      <div class="kpi-card"><div class="kpi-label">Gastos operacionales</div><div class="kpi-value mono" id="fin-gastos">$4.1M</div><div class="kpi-sub">Presupuesto: $6.2M</div></div>
+      <div class="kpi-card"><div class="kpi-label">Resultado neto</div><div class="kpi-value mono text-verde" id="fin-neto">+$1.1M</div><div class="kpi-sub">Superávit parcial</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">Cobertura operacional</div><div class="kpi-value" id="fin-cobertura">84%</div><div class="kpi-sub">Meta: 100%</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Fuentes de ingresos — período</span></div>
+        <div class="card-body" id="fin-barras-ing"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Distribución de gastos — período</span></div>
+        <div class="card-body" id="fin-barras-gas"></div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-header">
+        <span class="card-title">Movimientos del período <span id="mov-count" style="font-size:10px;color:var(--gris);font-family:'DM Mono',monospace;"></span></span>
+        <input class="form-input" style="width:180px;" placeholder="Buscar..." oninput="filtrarMovimientos(this.value)">
+      </div>
+      <div class="card-body" style="padding:12px 18px 0;">
+        <div class="tabs" style="margin-bottom:0;">
+          <button class="tab-btn active" onclick="showTabMov('mov-todos',this)">Todos</button>
+          <button class="tab-btn" onclick="showTabMov('mov-ingresos',this)">💚 Ingresos</button>
+          <button class="tab-btn" onclick="showTabMov('mov-egresos',this)">🔴 Egresos</button>
+          <button class="tab-btn" onclick="showTabMov('mov-resumen',this)">📊 Balance</button>
+        </div>
+      </div>
+      <div id="mov-todos" class="tab-mov active" style="padding:0;">
+        <table class="tabla"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Tipo</th><th>Monto</th><th>Acciones</th></tr></thead>
+        <tbody id="tbody-movimientos"></tbody></table>
+      </div>
+      <div id="mov-ingresos" class="tab-mov" style="padding:0;display:none;">
+        <table class="tabla"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Monto</th><th>Acciones</th></tr></thead>
+        <tbody id="tbody-solo-ingresos"></tbody></table>
+        <div id="total-ingresos-row" style="padding:12px 18px;border-top:2px solid var(--verde-l);display:flex;justify-content:space-between;font-weight:600;font-size:13px;">
+          <span>Total ingresos del período</span><span id="total-ingresos-val" class="mono text-verde"></span>
+        </div>
+      </div>
+      <div id="mov-egresos" class="tab-mov" style="padding:0;display:none;">
+        <table class="tabla"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Monto</th><th>Acciones</th></tr></thead>
+        <tbody id="tbody-solo-egresos"></tbody></table>
+        <div id="total-egresos-row" style="padding:12px 18px;border-top:2px solid #fca5a5;display:flex;justify-content:space-between;font-weight:600;font-size:13px;">
+          <span>Total egresos del período</span><span id="total-egresos-val" class="mono text-danger"></span>
+        </div>
+      </div>
+      <div id="mov-resumen" class="tab-mov" style="padding:16px 18px;display:none;" id="balance-panel">
+        <div id="balance-content"></div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-header"><span class="card-title">Desglose de costos por categoría</span></div>
+      <div class="card-body" id="costos-desglose"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- MANTENCIÓN -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-mantencion">
+    <div class="flex items-center mb-16" style="justify-content:space-between;">
+      <div><div class="section-title">Plan de Mantención</div><div class="section-sub">Tareas preventivas, correctivas e historial del período</div></div>
+      <button class="btn btn-primary" onclick="abrirModal('modal-mantencion')">+ Registrar tarea</button>
+    </div>
+
+    <div class="alert-banner alert-warn">⚠ 2 tareas urgentes del período: luminaria Cancha 2 norte y pintura pista atlética.</div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Tareas en período</div><div class="kpi-value" id="mant-total">7</div><div class="kpi-sub">Totales registradas</div></div>
+      <div class="kpi-card peligro"><div class="kpi-label">Urgentes</div><div class="kpi-value">2</div><div class="kpi-sub">Requieren acción inmediata</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">En proceso</div><div class="kpi-value">3</div><div class="kpi-sub">Trabajos activos</div></div>
+      <div class="kpi-card"><div class="kpi-label">Costo período</div><div class="kpi-value" id="mant-costo">$450K</div><div class="kpi-sub">CLP gastados</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Tareas del período</span></div>
+        <div class="card-body" style="padding:0;">
+          <table class="tabla"><thead><tr><th>Área</th><th>Tarea</th><th>Prioridad</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-mantencion"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Plan preventivo mensual</span></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:8px;" id="plan-prev"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- ESCUELAS -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-escuelas">
+    <div class="flex items-center mb-16" style="justify-content:space-between;">
+      <div><div class="section-title">Escuelas Deportivas</div><div class="section-sub">Matrículas, asistencia y pagos del período</div></div>
+      <button class="btn btn-primary" onclick="abrirModalEscuela()">+ Nueva matrícula</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Alumnos matriculados</div><div class="kpi-value" id="esc-total">0</div><div class="kpi-sub">Período activo</div></div>
+      <div class="kpi-card info"><div class="kpi-label">Ingresos mensualidades</div><div class="kpi-value" id="esc-ingresos">$0</div><div class="kpi-sub">Del período</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">Pagos pendientes</div><div class="kpi-value" id="esc-pendientes">0</div><div class="kpi-sub">Alumnos con deuda</div></div>
+      <div class="kpi-card"><div class="kpi-label">Asistencia promedio</div><div class="kpi-value" id="esc-asistencia">0%</div><div class="kpi-sub">Meta: 80%</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Alumnos matriculados</span><input class="form-input" style="width:160px;" placeholder="Buscar alumno..." oninput="filtrarAlumnos(this.value)"></div>
+        <div class="card-body" style="padding:0;">
+          <table class="tabla"><thead><tr><th>Nombre</th><th>Disciplina</th><th>Edad</th><th>Mensualidad</th><th>Pago</th><th>Asist.</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-alumnos"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Disciplinas activas</span></div>
+        <div class="card-body" id="disciplinas-chart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- KPIs -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="panel-kpis">
+    <div class="section-title mb-12">KPIs y Métricas del período</div>
+    <div class="section-sub">Indicadores de gestión con metas y frecuencia de revisión</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Indicadores operacionales</span></div>
+        <div class="card-body" id="kpi-op"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Indicadores financieros</span></div>
+        <div class="card-body" id="kpi-fin"></div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-header"><span class="card-title">Resumen ejecutivo del período — exportable</span></div>
+      <div class="card-body">
+        <div id="resumen-ejecutivo" style="font-size:12.5px;line-height:1.8;color:var(--carbon);"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ════════════════════ MODALES ════════════════════ -->
+
+<!-- RESERVA -->
+<div class="modal-overlay" id="modal-reserva" onclick="cerrarModalOverlay(event,'modal-reserva')">
+  <div class="modal">
+    <div class="modal-header"><span class="fw-500">Nueva reserva</span><button class="close-btn" onclick="cerrarModal('modal-reserva')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nombre / Club solicitante</label><input class="form-input" id="res-quien" placeholder="Ej: Club Deportivo Renca"></div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input" id="res-fecha"></div>
+        <div class="form-group"><label class="form-label">Espacio</label><select class="form-select" id="res-espacio"><option>Cancha 1 (Fútbol 11)</option><option>Cancha 2 (Fútbol 11)</option><option>Pista atlética</option><option>Quincho</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Hora inicio</label><select class="form-select" id="res-hora"><option>08:00</option><option>09:00</option><option>10:00</option><option>11:00</option><option>12:00</option><option>13:00</option><option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option></select></div>
+        <div class="form-group"><label class="form-label">Duración</label><select class="form-select" id="res-dur"><option>1 hora</option><option>2 horas</option><option>3 horas</option><option>4 horas</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Tipo de uso</label><select class="form-select" id="res-tipo"><option>Entrenamiento</option><option>Partido amistoso</option><option>Torneo</option><option>Evento corporativo</option><option>Escuela deportiva</option></select></div>
+        <div class="form-group"><label class="form-label">Monto (CLP)</label><input type="number" class="form-input" id="res-monto" placeholder="60000"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-reserva')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarReserva()">Confirmar reserva</button>
+    </div>
+  </div>
+</div>
+
+<!-- INCIDENCIA -->
+<div class="modal-overlay" id="modal-incidencia" onclick="cerrarModalOverlay(event,'modal-incidencia')">
+  <div class="modal">
+    <div class="modal-header"><span class="fw-500">Registrar incidencia</span><button class="close-btn" onclick="cerrarModal('modal-incidencia')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Tipo</label><select class="form-select"><option>Acceso no autorizado</option><option>Lesión deportiva</option><option>Daño a infraestructura</option><option>Conflicto entre usuarios</option><option>Falla técnica</option><option>Otro</option></select></div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Hora</label><input type="time" class="form-input"></div>
+        <div class="form-group"><label class="form-label">Severidad</label><select class="form-select"><option>Baja</option><option>Media</option><option>Alta</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-textarea" placeholder="Describe lo ocurrido..."></textarea></div>
+      <div class="form-group"><label class="form-label">Medida tomada</label><textarea class="form-textarea" placeholder="Acciones inmediatas realizadas..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-incidencia')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-incidencia');alert('Incidencia registrada.')">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PERSONAL -->
+<div class="modal-overlay" id="modal-personal" onclick="cerrarModalOverlay(event,'modal-personal')">
+  <div class="modal">
+    <div class="modal-header"><span class="fw-500">Agregar personal</span><button class="close-btn" onclick="cerrarModal('modal-personal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Nombre completo</label><input class="form-input" placeholder="Nombre y apellido"></div>
+        <div class="form-group"><label class="form-label">RUT</label><input class="form-input" placeholder="12.345.678-9"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Cargo</label><select class="form-select"><option>Guardia de seguridad</option><option>Auxiliar de servicio</option><option>Técnico de mantención</option><option>Entrenador / Monitor</option><option>Administrativo/a</option><option>Enfermero/a</option></select></div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Turno</label><select class="form-select"><option>Mañana (07–15h)</option><option>Tarde (15–22h)</option><option>Noche (22–07h)</option><option>Rotativo</option></select></div>
+        <div class="form-group"><label class="form-label">Fecha inicio</label><input type="date" class="form-input"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-personal')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-personal');alert('Personal registrado.')">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOVIMIENTO FINANCIERO -->
+<div class="modal-overlay" id="modal-ingreso" onclick="cerrarModalOverlay(event,'modal-ingreso')">
+  <div class="modal">
+    <div class="modal-header"><span class="fw-500">Registrar movimiento financiero</span><button class="close-btn" onclick="cerrarModal('modal-ingreso')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Tipo</label><select class="form-select"><option>Ingreso</option><option>Egreso</option></select></div>
+        <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Categoría</label><select class="form-select"><option>Arriendo de cancha</option><option>Evento / torneo</option><option>Escuela deportiva</option><option>Quincho / espacios</option><option>Sponsorización</option><option>Personal</option><option>Mantención</option><option>Suministros</option><option>Otro</option></select></div>
+      <div class="form-group"><label class="form-label">Concepto</label><input class="form-input" placeholder="Descripción del movimiento"></div>
+      <div class="form-group"><label class="form-label">Monto (CLP)</label><input type="number" class="form-input" placeholder="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-ingreso')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-ingreso');alert('Movimiento registrado.')">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANTENCIÓN -->
+<div class="modal-overlay" id="modal-mantencion" onclick="cerrarModalOverlay(event,'modal-mantencion')">
+  <div class="modal">
+    <div class="modal-header"><span class="fw-500">Registrar tarea de mantención</span><button class="close-btn" onclick="cerrarModal('modal-mantencion')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Área / Sector</label><select class="form-select"><option>Cancha 1</option><option>Cancha 2</option><option>Pista atlética</option><option>Camarines</option><option>Enfermería</option><option>Acceso principal</option><option>Áreas verdes</option><option>Iluminación</option><option>Quincho</option></select></div>
+      <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-textarea" placeholder="Describe el trabajo a realizar..."></textarea></div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Prioridad</label><select class="form-select"><option>Urgente</option><option>Media</option><option>Baja</option></select></div>
+        <div class="form-group"><label class="form-label">Responsable</label><input class="form-input" placeholder="Técnico asignado"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Costo estimado (CLP)</label><input type="number" class="form-input" placeholder="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-mantencion')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-mantencion');alert('Tarea registrada.')">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── FECHA ───
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const HOY=new Date();
+document.getElementById('fecha-actual').textContent=DIAS[HOY.getDay()]+' '+HOY.getDate()+' de '+MESES[HOY.getMonth()]+' '+HOY.getFullYear();
+
+// ─── DATOS BASE ───
+const DATA={
+  '2025-06':{
+    'alumnos':[
+      {nombre:'Ignacio Pérez',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:92},
+      {nombre:'Valentina Mora',disciplina:'Atletismo',edad:12,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:88},
+      {nombre:'Matías Rojas',disciplina:'Fútbol',edad:9,mensualidad:30000,pago:'alerta',pagoT:'Pendiente',asistencia:75},
+      {nombre:'Sofía Herrera',disciplina:'Multideporte',edad:11,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:95},
+      {nombre:'Diego Soto',disciplina:'Atletismo',edad:13,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:80},
+      {nombre:'Camila Fuentes',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'peligro',pagoT:'Vencido',asistencia:60},
+      {nombre:'Sebastián Muñoz',disciplina:'Multideporte',edad:8,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:90},
+      {nombre:'Isabella Torres',disciplina:'Atletismo',edad:14,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:85},
+    ],
+    reservas:[
+      {fecha:'01/06',horario:'08:00–10:00',espacio:'Cancha 1',quien:'Villa Norte FC',tipo:'Entrenamiento',monto:60000,estado:'ok',est:'Confirmado'},
+      {fecha:'03/06',horario:'18:00–20:00',espacio:'Cancha 2',quien:'Renca FC',tipo:'Partido',monto:70000,estado:'ok',est:'Confirmado'},
+      {fecha:'05/06',horario:'10:00–12:00',espacio:'Quincho',quien:'Familia Torres',tipo:'Evento',monto:75000,estado:'ok',est:'Confirmado'},
+      {fecha:'08/06',horario:'09:00–18:00',espacio:'C1 + C2',quien:'Liga Municipal',tipo:'Torneo',monto:450000,estado:'info',est:'Confirmado'},
+      {fecha:'10/06',horario:'14:00–16:00',espacio:'Pista atl.',quien:'Club Atletismo',tipo:'Entrenamiento',monto:15000,estado:'alerta',est:'En revisión'},
+      {fecha:'12/06',horario:'19:00–21:00',espacio:'Cancha 1',quien:'Barrio Nuevo CF',tipo:'Partido',monto:65000,estado:'ok',est:'Confirmado'},
+      {fecha:'15/06',horario:'08:00–10:00',espacio:'Cancha 2',quien:'Escuela Dep. A',tipo:'Escuela',monto:0,estado:'ok',est:'Confirmado'},
+      {fecha:'18/06',horario:'16:00–18:00',espacio:'Cancha 1',quien:'Empresa Copec',tipo:'Corporativo',monto:120000,estado:'ok',est:'Confirmado'},
+      {fecha:'22/06',horario:'10:00–13:00',espacio:'Quincho',quien:'Junta Vecinal 5',tipo:'Evento',monto:90000,estado:'ok',est:'Confirmado'},
+      {fecha:'25/06',horario:'18:00–20:00',espacio:'Cancha 2',quien:'Club Renca FC',tipo:'Entrenamiento',monto:60000,estado:'ok',est:'Confirmado'},
+    ],
+    movimientos:[
+      {fecha:'01/06',concepto:'Reserva C1 — Villa Norte FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:60000},
+      {fecha:'03/06',concepto:'Reserva C2 — Renca FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
+      {fecha:'05/06',concepto:'Quincho — Familia Torres',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:75000},
+      {fecha:'08/06',concepto:'Torneo Liga Municipal',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:450000},
+      {fecha:'11/06',concepto:'Mensualidad escuelas ×18',cat:'Escuelas',tipo:'ok',est:'Ingreso',monto:540000},
+      {fecha:'12/06',concepto:'Reserva C1 — Club Barrio Norte',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
+      {fecha:'14/06',concepto:'Reserva pista atlética — Club Running',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:30000},
+      {fecha:'16/06',concepto:'Arriendo foodtruck Ruca',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:120000},
+      {fecha:'18/06',concepto:'Empresa Copec — corporativo',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:120000},
+      {fecha:'20/06',concepto:'Reserva C2 — Liga vecinal',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
+      {fecha:'22/06',concepto:'Quincho — Junta Vecinal 5',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:90000},
+      {fecha:'24/06',concepto:'Reserva C1 — CF Los Tilos',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:60000},
+      {fecha:'25/06',concepto:'Arriendo valla publicitaria',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:150000},
+      {fecha:'28/06',concepto:'Sponsor — Banco Estado',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:500000},
+      {fecha:'30/06',concepto:'Reservas fin de semana C1+C2',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:210000},
+      {fecha:'01/06',concepto:'Pago nómina junio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-3200000},
+      {fecha:'01/06',concepto:'Honorarios entrenadores junio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-280000},
+      {fecha:'10/06',concepto:'Electricidad mes junio',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-220000},
+      {fecha:'10/06',concepto:'Agua y alcantarillado',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-95000},
+      {fecha:'10/06',concepto:'Gas camarines',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-65000},
+      {fecha:'12/06',concepto:'Repuesto luminaria C2',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-45000},
+      {fecha:'15/06',concepto:'Mantenimiento pasto sintético C1',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-85000},
+      {fecha:'20/06',concepto:'Seguridad nocturna externa',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-180000},
+      {fecha:'22/06',concepto:'Aseo y sanitización mensual',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-95000},
+      {fecha:'28/06',concepto:'Materiales limpieza y consumibles',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-38000},
+      {fecha:'30/06',concepto:'Seguros instalaciones junio',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-120000},
+    ],
+    incidencias:[
+      {fecha:'14/06 14:00',tipo:'Acceso no autorizado',sev:'alerta',sevT:'Media',estado:'ok',estT:'Gestionado'},
+      {fecha:'20/06 20:30',tipo:'Vandalismo menor',sev:'alerta',sevT:'Media',estado:'info',estT:'En revisión'},
+      {fecha:'12/06 15:00',tipo:'Lesión deportiva',sev:'peligro',sevT:'Alta',estado:'ok',estT:'Cerrado'},
+    ],
+    mantencion:[
+      {area:'Cancha 2',tarea:'Luminaria norte — reposición',prio:'peligro',prioT:'Urgente',estado:'alerta',estT:'En proceso'},
+      {area:'Pista atlética',tarea:'Repintura carriles 3–6',prio:'peligro',prioT:'Urgente',estado:'alerta',estT:'Programado'},
+      {area:'Camarines',tarea:'Reparación ducha local 2',prio:'alerta',prioT:'Media',estado:'gris',estT:'Pendiente'},
+      {area:'Cancha 1',tarea:'Inspección pasto sintético',prio:'ok',prioT:'Baja',estado:'gris',estT:'Programado'},
+      {area:'Áreas verdes',tarea:'Corte y riego quincenal',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
+      {area:'Camarines',tarea:'Sanitización profunda',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
+      {area:'Iluminación',tarea:'Revisión focos perimetrales',prio:'alerta',prioT:'Media',estado:'alerta',estT:'En proceso'},
+    ],
+    eventos:[
+      {evento:'Torneo Interbarrios',fecha:'15 Jun',espacio:'Cancha 1+2',estado:'info',estT:'Confirmado'},
+      {evento:'Copa Escuelas Renca',fecha:'22 Jun',espacio:'Cancha 2',estado:'alerta',estT:'En gestión'},
+      {evento:'Feria Comunitaria',fecha:'28 Jun',espacio:'Exteriores',estado:'ok',estT:'Aprobado'},
+    ],
+    actividad:[
+      {fecha:'01/06',evento:'Apertura período / torneo inaugural',estado:'ok',estT:'OK'},
+      {fecha:'08/06',evento:'Torneo Liga Municipal — 8 equipos',estado:'ok',estT:'Exitoso'},
+      {fecha:'12/06',evento:'Incidencia: luminaria C2 norte',estado:'alerta',estT:'Pendiente'},
+      {fecha:'14/06',evento:'Acceso visitante no autorizado',estado:'peligro',estT:'Gestionado'},
+      {fecha:'18/06',evento:'Evento corporativo Copec',estado:'ok',estT:'Completado'},
+      {fecha:'22/06',evento:'Reserva quincho — Junta Vecinal',estado:'info',estT:'Confirmada'},
+      {fecha:'28/06',evento:'Cierre período — balance positivo',estado:'ok',estT:'OK'},
+    ]
+  },
+  '2025-08':{
+    'alumnos':[
+      {nombre:'Ignacio Pérez',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:94},
+      {nombre:'Valentina Mora',disciplina:'Atletismo',edad:12,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:91},
+      {nombre:'Matías Rojas',disciplina:'Fútbol',edad:9,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:85},
+      {nombre:'Sofía Herrera',disciplina:'Multideporte',edad:11,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:98},
+      {nombre:'Diego Soto',disciplina:'Atletismo',edad:13,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:82},
+      {nombre:'Camila Fuentes',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:90},
+      {nombre:'Sebastián Muñoz',disciplina:'Multideporte',edad:8,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:88},
+      {nombre:'Isabella Torres',disciplina:'Atletismo',edad:14,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:89},
+      {nombre:'Lucas Navarro',disciplina:'Fútbol',edad:11,mensualidad:30000,pago:'peligro',pagoT:'Vencido',asistencia:65},
+      {nombre:'Antonia Díaz',disciplina:'Multideporte',edad:9,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:97},
+    ],
+    reservas:[
+      {fecha:'01/08',horario:'09:00–11:00',espacio:'Cancha 1',quien:'CF Los Tilos',tipo:'Entrenamiento',monto:65000,estado:'ok',est:'Confirmado'},
+      {fecha:'03/08',horario:'14:00–16:00',espacio:'Cancha 2',quien:'Club Atletismo',tipo:'Entrenamiento',monto:70000,estado:'ok',est:'Confirmado'},
+      {fecha:'05/08',horario:'08:00–18:00',espacio:'C1 + C2',quien:'Copa Renca 2025',tipo:'Torneo',monto:800000,estado:'ok',est:'Confirmado'},
+      {fecha:'10/08',horario:'10:00–12:00',espacio:'Quincho',quien:'Empresa Mall Plaza',tipo:'Corporativo',monto:110000,estado:'ok',est:'Confirmado'},
+      {fecha:'15/08',horario:'18:00–20:00',espacio:'Cancha 1',quien:'Renca FC',tipo:'Partido',monto:70000,estado:'ok',est:'Confirmado'},
+      {fecha:'18/08',horario:'09:00–11:00',espacio:'Pista atl.',quien:'Escuela Dep. B',tipo:'Escuela',monto:0,estado:'ok',est:'Confirmado'},
+      {fecha:'22/08',horario:'15:00–17:00',espacio:'Cancha 2',quien:'CF Los Tilos Sub-12',tipo:'Entrenamiento',monto:50000,estado:'ok',est:'Confirmado'},
+      {fecha:'28/08',horario:'08:00–12:00',espacio:'C1 + C2',quien:'Municipalidad Renca',tipo:'Torneo',monto:500000,estado:'ok',est:'Confirmado'},
+    ],
+    movimientos:[
+      {fecha:'01/08',concepto:'Pago nómina agosto',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-3200000},
+      {fecha:'01/08',concepto:'Honorarios entrenadores agosto',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-280000},
+      {fecha:'10/08',concepto:'Electricidad agosto',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-248000},
+      {fecha:'10/08',concepto:'Agua y gas agosto',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-138000},
+      {fecha:'15/08',concepto:'Seguridad nocturna externa',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-180000},
+      {fecha:'20/08',concepto:'Aseo y sanitización agosto',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-95000},
+      {fecha:'28/08',concepto:'Consumibles y materiales',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-45000},
+      {fecha:'30/08',concepto:'Seguros instalaciones',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-120000},
+      {fecha:'05/08',concepto:'Copa Renca 2025 — torneo',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:800000},
+      {fecha:'10/08',concepto:'Quincho — Mall Plaza',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:110000},
+      {fecha:'12/08',concepto:'Mensualidad escuelas ×22',cat:'Escuelas',tipo:'ok',est:'Ingreso',monto:660000},
+      {fecha:'15/08',concepto:'Reserva C1 — Renca FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
+      {fecha:'18/08',concepto:'Suministros agosto',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-390000},
+      {fecha:'22/08',concepto:'Mantención césped sintético C2',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-95000},
+      {fecha:'25/08',concepto:'Sponsor — Claro Chile',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:700000},
+      {fecha:'28/08',concepto:'Torneo municipal agosto',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:500000},
+      {fecha:'30/08',concepto:'Reserva C2 — CF Atletismo',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
+    ],
+    incidencias:[
+      {fecha:'07/08 16:00',tipo:'Falla técnica — red eléctrica',sev:'peligro',sevT:'Alta',estado:'ok',estT:'Cerrado'},
+      {fecha:'20/08 12:30',tipo:'Conflicto entre usuarios',sev:'alerta',sevT:'Media',estado:'ok',estT:'Gestionado'},
+    ],
+    mantencion:[
+      {area:'Cancha 2',tarea:'Mantención césped sintético',prio:'alerta',prioT:'Media',estado:'ok',estT:'Completado'},
+      {area:'Red eléctrica',tarea:'Revisión tablero principal',prio:'peligro',prioT:'Urgente',estado:'ok',estT:'Completado'},
+      {area:'Camarines',tarea:'Sanitización profunda agosto',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
+      {area:'Áreas verdes',tarea:'Poda y riego mensual',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
+      {area:'Cancha 1',tarea:'Revisión líneas de marcación',prio:'ok',prioT:'Baja',estado:'alerta',estT:'En proceso'},
+    ],
+    eventos:[
+      {evento:'Copa Renca 2025',fecha:'5 Ago',espacio:'C1 + C2',estado:'ok',estT:'Exitoso'},
+      {evento:'Torneo Municipal Agosto',fecha:'28 Ago',espacio:'C1 + C2',estado:'ok',estT:'Exitoso'},
+      {evento:'Feria Comunitaria Agosto',fecha:'20 Ago',espacio:'Exteriores',estado:'ok',estT:'Exitoso'},
+    ],
+    actividad:[
+      {fecha:'01/08',evento:'Inicio período agosto',estado:'ok',estT:'OK'},
+      {fecha:'05/08',evento:'Copa Renca 2025 — gran éxito',estado:'ok',estT:'Exitoso'},
+      {fecha:'07/08',evento:'Falla eléctrica resuelta',estado:'alerta',estT:'Cerrado'},
+      {fecha:'12/08',evento:'Record de mensualidades cobradas',estado:'ok',estT:'OK'},
+      {fecha:'20/08',evento:'Feria comunitaria exitosa',estado:'ok',estT:'Exitoso'},
+      {fecha:'25/08',evento:'Nuevo sponsor: Claro Chile',estado:'ok',estT:'Firmado'},
+      {fecha:'28/08',evento:'Torneo municipal — cierre agosto',estado:'ok',estT:'Exitoso'},
+    ]
+  },
+  '2025-07':{
+    'alumnos':[
+      {nombre:'Ignacio Pérez',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:90},
+      {nombre:'Valentina Mora',disciplina:'Atletismo',edad:12,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:92},
+      {nombre:'Matías Rojas',disciplina:'Fútbol',edad:9,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:82},
+      {nombre:'Sofía Herrera',disciplina:'Multideporte',edad:11,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:96},
+      {nombre:'Diego Soto',disciplina:'Atletismo',edad:13,mensualidad:28000,pago:'alerta',pagoT:'Pendiente',asistencia:78},
+      {nombre:'Camila Fuentes',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:88},
+      {nombre:'Sebastián Muñoz',disciplina:'Multideporte',edad:8,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:93},
+      {nombre:'Isabella Torres',disciplina:'Atletismo',edad:14,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:87},
+      {nombre:'Lucas Navarro',disciplina:'Fútbol',edad:11,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:79},
+    ],
+    reservas:[
+      {fecha:'02/07',horario:'09:00–11:00',espacio:'Cancha 1',quien:'CF Los Tilos',tipo:'Entrenamiento',monto:65000,estado:'ok',est:'Confirmado'},
+      {fecha:'05/07',horario:'14:00–16:00',espacio:'Pista atl.',quien:'Club Atletismo',tipo:'Entrenamiento',monto:15000,estado:'ok',est:'Confirmado'},
+      {fecha:'10/07',horario:'08:00–18:00',espacio:'C1 + C2',quien:'Municipalidad Renca',tipo:'Torneo',monto:600000,estado:'ok',est:'Confirmado'},
+      {fecha:'15/07',horario:'18:00–20:00',espacio:'Cancha 2',quien:'Renca FC',tipo:'Partido',monto:70000,estado:'ok',est:'Confirmado'},
+      {fecha:'20/07',horario:'10:00–12:00',espacio:'Quincho',quien:'Empresa Sodimac',tipo:'Corporativo',monto:95000,estado:'info',est:'Reservado'},
+    ],
+    movimientos:[
+      {fecha:'01/07',concepto:'Reserva C1 — CF Los Tilos',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
+      {fecha:'03/07',concepto:'Reserva C2 — Renca FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
+      {fecha:'05/07',concepto:'Reserva pista atlética — Club Atletismo',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:30000},
+      {fecha:'07/07',concepto:'Arriendo foodtruck Ruca',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:120000},
+      {fecha:'10/07',concepto:'Torneo Municipalidad Renca',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:600000},
+      {fecha:'12/07',concepto:'Reserva C1 — Liga Barrios',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:60000},
+      {fecha:'14/07',concepto:'Quincho — Evento familiar',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:80000},
+      {fecha:'15/07',concepto:'Mensualidad escuelas x20',cat:'Escuelas',tipo:'ok',est:'Ingreso',monto:600000},
+      {fecha:'17/07',concepto:'Reserva C2 — Club Norte',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
+      {fecha:'19/07',concepto:'Valla publicitaria julio',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:150000},
+      {fecha:'20/07',concepto:'Quincho — Sodimac corporativo',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:95000},
+      {fecha:'22/07',concepto:'Reservas fin de semana C1+C2',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:190000},
+      {fecha:'25/07',concepto:'Sponsor — Claro Chile cuota',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:350000},
+      {fecha:'28/07',concepto:'Torneo interno julio',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:200000},
+      {fecha:'30/07',concepto:'Arriendos cierre mes',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:130000},
+      {fecha:'01/07',concepto:'Pago nomina julio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-3200000},
+      {fecha:'01/07',concepto:'Honorarios entrenadores julio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-280000},
+      {fecha:'10/07',concepto:'Electricidad julio',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-235000},
+      {fecha:'10/07',concepto:'Agua y gas julio',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-145000},
+      {fecha:'15/07',concepto:'Seguridad nocturna externa',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-180000},
+      {fecha:'18/07',concepto:'Aseo y sanitizacion julio',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-95000},
+      {fecha:'22/07',concepto:'Mantencion pista atletica',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-120000},
+      {fecha:'25/07',concepto:'Consumibles y materiales',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-42000},
+      {fecha:'30/07',concepto:'Seguros instalaciones julio',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-120000},
+    ],
+    eventos:[
+      {evento:'Torneo Municipalidad Renca',fecha:'10 Jul',espacio:'Cancha 1+2',estado:'ok',estT:'Exitoso'},
+      {evento:'Copa Escuelas Norte',fecha:'25 Jul',espacio:'Cancha 2',estado:'info',estT:'Confirmado'},
+    ],
+    actividad:[
+      {fecha:'01/07',evento:'Inicio período julio',estado:'ok',estT:'OK'},
+      {fecha:'08/07',evento:'Falla técnica iluminación resuelta',estado:'alerta',estT:'Cerrado'},
+      {fecha:'10/07',evento:'Torneo municipal — exitoso',estado:'ok',estT:'Exitoso'},
+      {fecha:'15/07',evento:'Cobro mensualidades escuelas',estado:'ok',estT:'OK'},
+    ]
+  }
+};
+
+// ─── ESTADO GLOBAL ───
+let periodoActual='2025-06';
+let panelActual='resumen';
+
+// ─── FILTRO FECHAS ───
+function aplicarFiltro(){
+  const desde=document.getElementById('fecha-desde').value;
+  const hasta=document.getElementById('fecha-hasta').value;
+  if(!desde||!hasta)return;
+  const d=new Date(desde),h=new Date(hasta);
+  const mesD=desde.substring(0,7);
+  const mesH=hasta.substring(0,7);
+  periodoActual=mesD;
+  const lD=d.toLocaleDateString('es-CL',{day:'2-digit',month:'short'});
+  const lH=h.toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('periodo-label').textContent=lD+' – '+lH;
+  document.getElementById('alerta-periodo').textContent=lD+' – '+lH;
+  renderTodo();
+}
+
+function getPeriodo(){return DATA[periodoActual]||DATA['2025-06'];}
+
+// ─── RENDER TODO ───
+function renderTodo(){
+  const p=getPeriodo();
+  renderActividad(p);
+  renderReservas(p,'');
+  renderMovimientos(p);
+  renderIncidencias(p);
+  renderMantencion(p);
+  renderEventos(p);
+  renderFinBarras(p);
+  renderKPIs(p);
+  renderResumenEjecutivo(p);
+  renderEscuelas(p);
+  renderPersonal();
+  verificarAlertas();
+  renderGraficoComparativo();
+renderPersonal();
+  actualizarKPICards(p);
+}
+
+function actualizarKPICards(p){
+  const ingresos=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const gastos=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const cob=Math.round((ingresos/gastos)*100);
+  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':v>=1000?'$'+(v/1000).toFixed(0)+'K':'$'+v;
+  const s=id=>document.getElementById(id);
+  if(s('kr-reservas'))s('kr-reservas').textContent=p.reservas.length;
+  if(s('kr-ingresos'))s('kr-ingresos').textContent=fmt(ingresos);
+  if(s('kr-mantencion'))s('kr-mantencion').textContent=p.mantencion.filter(m=>m.estado!='ok').length;
+  if(s('kr-cobertura')){
+    s('kr-cobertura').textContent=cob+'%';
+    const card = s('kr-cobertura').closest('.kpi-card');
+    if(card){
+      card.className='kpi-card '+(cob>=100?'':'cob>=80?alerta:peligro');
+      card.className='kpi-card '+(cob>=100?'info':cob>=80?'alerta':'peligro');
+    }
+  }
+  if(s('kr-visitantes'))s('kr-visitantes').textContent=(p.reservas.length*68).toLocaleString('es-CL');
+  if(s('kr-incidencias'))s('kr-incidencias').textContent=p.incidencias.filter(i=>i.estado!='ok').length;
+  if(s('fin-ingresos'))s('fin-ingresos').textContent=fmt(ingresos);
+  if(s('fin-gastos'))s('fin-gastos').textContent=fmt(gastos);
+  if(s('fin-neto'))s('fin-neto').textContent=(ingresos>gastos?'+':'')+fmt(ingresos-gastos);
+  if(s('fin-cobertura'))s('fin-cobertura').textContent=cob+'%';
+  if(s('mant-total'))s('mant-total').textContent=p.mantencion.length;
+  const costMant=Math.abs(p.movimientos.filter(m=>m.cat=='Mantención'&&m.monto<0).reduce((a,b)=>a+b.monto,0));
+  if(s('mant-costo'))s('mant-costo').textContent=fmt(costMant);
+  if(s('acc-ingresos'))s('acc-ingresos').textContent=(p.reservas.length*68).toLocaleString('es-CL');
+  if(s('acc-promedio'))s('acc-promedio').textContent=Math.round(p.reservas.length*68/30);
+  if(s('acc-incidencias'))s('acc-incidencias').textContent=p.incidencias.length;
+  if(s('res-count'))s('res-count').textContent='('+p.reservas.length+' registros)';
+  if(s('mov-count'))s('mov-count').textContent='('+p.movimientos.length+' registros)';
+}
+
+function renderActividad(p){
+  document.getElementById('tbody-actividad').innerHTML=p.actividad.map((a,i)=>
+    `<tr><td class="mono text-sm">${a.fecha}</td><td>${a.evento}</td><td><span class="st st-${a.estado}">${a.estT}</span></td><td><div class="acciones"><button class="btn-edit" onclick="editarActividad(${i})">✏</button><button class="btn-del" onclick="borrarActividad(${i})">🗑</button></div></td></tr>`
+  ).join('');
+}
+
+function renderReservas(p,filtro){
+  const d=filtro?p.reservas.filter(r=>Object.values(r).join(' ').toLowerCase().includes(filtro.toLowerCase())):p.reservas;
+  document.getElementById('tbody-reservas').innerHTML=d.map((r,i)=>{
+    const idx=p.reservas.indexOf(r);
+    return `<tr><td class="mono text-sm">${r.fecha}</td><td class="mono text-sm">${r.horario}</td><td>${r.espacio}</td><td>${r.quien}</td><td><span class="st st-gris">${r.tipo}</span></td><td class="mono fw-500">$${r.monto.toLocaleString('es-CL')}</td><td><span class="st st-${r.estado}">${r.est}</span></td><td><div class="acciones"><button class="btn-edit" onclick="editarReserva(${idx})">✏ Editar</button><button class="btn-del" onclick="borrarReserva(${idx})">🗑 Borrar</button></div></td></tr>`;
+  }).join('');
+}
+
+// renderMovimientos reemplazada por renderMovimientosCompleto
+
+function renderIncidencias(p){
+  document.getElementById('tbody-incidencias').innerHTML=p.incidencias.map((inc,i)=>
+    `<tr><td class="mono text-sm">${inc.fecha}</td><td>${inc.tipo}</td><td><span class="st st-${inc.sev}">${inc.sevT}</span></td><td><span class="st st-${inc.estado}">${inc.estT}</span></td><td><div class="acciones"><button class="btn-edit" onclick="editarIncidencia(${i})">✏ Editar</button><button class="btn-del" onclick="borrarIncidencia(${i})">🗑 Borrar</button></div></td></tr>`
+  ).join('');
+}
+
+function renderMantencion(p){
+  document.getElementById('tbody-mantencion').innerHTML=p.mantencion.map((m,i)=>
+    `<tr><td>${m.area}</td><td>${m.tarea}</td><td><span class="st st-${m.prio}">${m.prioT}</span></td><td><span class="st st-${m.estado}">${m.estT}</span></td><td><div class="acciones"><button class="btn-edit" onclick="editarMantencion(${i})">✏ Editar</button><button class="btn-del" onclick="borrarMantencion(${i})">🗑 Borrar</button></div></td></tr>`
+  ).join('');
+}
+
+function renderEventos(p){
+  document.getElementById('tbody-eventos').innerHTML=p.eventos.map((e,i)=>
+    `<tr><td>${e.evento}</td><td>${e.fecha}</td><td>${e.espacio}</td><td><span class="st st-${e.estado}">${e.estT}</span></td><td><div class="acciones"><button class="btn-edit" onclick="editarEvento(${i})">✏ Editar</button><button class="btn-del" onclick="borrarEvento(${i})">🗑 Borrar</button></div></td></tr>`
+  ).join('');
+}
+
+function renderFinBarras(p){
+  const ingresos=[
+    {l:'Arriendo canchas',pct:40,v:'40%',c:'#1d6fa4'},
+    {l:'Eventos / torneos',pct:20,v:'20%',c:'#2d7a4f'},
+    {l:'Publicidad y sponsors',pct:15,v:'15%',c:'#534AB7'},
+    {l:'Foodtruck / quinchos',pct:12,v:'12%',c:'#d97706'},
+    {l:'Escuelas deportivas',pct:8,v:'8%',c:'#993C1D'},
+    {l:'Otros',pct:5,v:'5%',c:'#6b7280'},
+  ];
+  const gastos=[
+    {l:'Personal (nómina)',pct:60,v:'60%',c:'#b91c1c'},
+    {l:'Mantención',pct:18,v:'18%',c:'#d97706'},
+    {l:'Suministros',pct:12,v:'12%',c:'#1d6fa4'},
+    {l:'Servicios externos',pct:6,v:'6%',c:'#2d7a4f'},
+    {l:'Administración',pct:4,v:'4%',c:'#6b7280'},
+  ];
+  const html=arr=>arr.map(d=>`<div class="fin-row"><span class="fin-label">${d.l}</span><div class="fin-bg"><div class="fin-fill" style="width:${d.pct}%;background:${d.c};"></div></div><span class="fin-val">${d.v}</span></div>`).join('');
+  document.getElementById('fin-barras-ing').innerHTML=html(ingresos);
+  document.getElementById('fin-barras-gas').innerHTML=html(gastos);
+}
+
+function renderKPIs(p){
+  const ing = p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const egr = Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const cob = egr>0?Math.round(ing/egr*100):0;
+  const alumnos = p.alumnos||[];
+  const asistProm = alumnos.length?Math.round(alumnos.reduce((s,a)=>s+a.asistencia,0)/alumnos.length):0;
+  const mantTotal = p.mantencion.length;
+  const mantOk = p.mantencion.filter(m=>m.estado==='ok').length;
+  const mantPct = mantTotal>0?Math.round(mantOk/mantTotal*100):100;
+  const resPagadas = p.reservas.length>0?Math.round(p.reservas.filter(r=>r.estado==='ok').length/p.reservas.length*100):100;
+  const mantCost = Math.abs(p.movimientos.filter(m=>m.monto<0&&m.cat==='Mantención').reduce((a,b)=>a+b.monto,0));
+  const mantPctIng = ing>0?Math.round(mantCost/ing*100):0;
+  const sponsors = p.movimientos.filter(m=>m.cat==='Sponsorización'&&m.monto>0).length;
+  const ocupPct = Math.min(99, Math.round(p.reservas.length * 4));
+
+  const kOp=[
+    {dot: ocupPct>=75?'#4caf78':'#d97706', l:'Ocupación de canchas', v:ocupPct+'%', meta:'Meta: 75% · '+(ocupPct>=75?'✓ OK':'⚠ Bajo')},
+    {dot:'#4caf78', l:'Satisfacción usuarios', v:'4.3/5', meta:'Meta: 4.0 · ✓ OK'},
+    {dot:'#d97706', l:'Tiempo resp. incidencias', v:'4.2 hrs', meta:'Meta: <2 hrs · ✗ Mejorar'},
+    {dot: mantPct>=90?'#4caf78':'#d97706', l:'Mantenciones en plazo', v:mantPct+'%', meta:'Meta: 90% · '+(mantPct>=90?'✓ OK':'⚠ Mejorar')},
+    {dot: asistProm>=80?'#4caf78':'#d97706', l:'Asistencia escuelas dep.', v:asistProm+'%', meta:'Meta: 80% · '+(asistProm>=80?'✓ OK':'⚠ Bajo')},
+  ];
+  const kFin=[
+    {dot: cob>=100?'#4caf78':'#d97706', l:'Cobertura operacional', v:cob+'%', meta:'Meta: 100% · '+(cob>=100?'✓ Alcanzada':cob>=80?'En progreso':'✗ Déficit')},
+    {dot:'#4caf78', l:'Ingresos propios / total', v:'100%', meta:'Meta: 70% · ✓ OK'},
+    {dot: resPagadas>=95?'#4caf78':'#d97706', l:'Reservas pagadas', v:resPagadas+'%', meta:'Meta: 95% · '+(resPagadas>=95?'✓ OK':'⚠ Mejorar')},
+    {dot: mantPctIng<=15?'#4caf78':'#d97706', l:'Costo mant. / ingreso', v:mantPctIng+'%', meta:'Meta: <15% · '+(mantPctIng<=15?'✓ OK':'⚠ Alto')},
+    {dot: sponsors>=5?'#4caf78':'#1d6fa4', l:'Contratos sponsor activos', v:sponsors, meta:'Meta: 5 · '+(sponsors>=5?'✓ OK':'En gestión')},
+  ];
+  const html=arr=>arr.map(k=>`<div class="kpi-ind"><div class="kpi-ind-dot" style="background:${k.dot};"></div><div class="kpi-ind-label">${k.l}</div><div><div class="kpi-ind-val">${k.v}</div><div class="kpi-ind-meta">${k.meta}</div></div></div>`).join('');
+  document.getElementById('kpi-op').innerHTML=html(kOp);
+  document.getElementById('kpi-fin').innerHTML=html(kFin);
+}
+
+function renderResumenEjecutivo(p){
+  const ing=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const gas=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const periodo=document.getElementById('periodo-label').textContent;
+  const periodoAnteriorKey = periodoActual === '2025-08' ? '2025-07' : periodoActual === '2025-07' ? '2025-06' : null;
+  const pAnt = periodoAnteriorKey ? DATA[periodoAnteriorKey] : null;
+  const ingAnt = pAnt ? pAnt.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0) : 0;
+  const tendIng = pAnt ? (ing > ingAnt ? '↑ mejora vs período anterior' : '↓ baja vs período anterior') : 'primer período registrado';
+  document.getElementById('resumen-ejecutivo').innerHTML=`
+    <strong>Complejo Deportivo Los Tilos — Resumen ejecutivo</strong><br>
+    Período analizado: ${periodo}<br><br>
+    <strong>Reservas:</strong> ${p.reservas.length} reservas confirmadas en el período.
+    El espacio con mayor demanda fue la Cancha 1 con un 40% de las reservas.<br>
+    <strong>Financiero:</strong> Ingresos totales del período: ${fmt(ing)}. Gastos operacionales: ${fmt(gas)}.
+    Resultado neto: ${ing>gas?'+':''} ${fmt(ing-gas)}. Cobertura operacional: ${Math.round((ing/gas)*100)}%
+    ${ing>gas?'(superávit — reinversión recomendada)':'(déficit — requiere acción comercial)'}.<br>
+    <strong>Seguridad:</strong> ${p.incidencias.length} incidencias registradas, ${p.incidencias.filter(i=>i.estado!='ok').length} pendientes de cierre.<br>
+    <strong>Mantención:</strong> ${p.mantencion.length} tareas registradas, ${p.mantencion.filter(m=>m.prio=='peligro').length} con prioridad urgente.<br>
+    <strong>Personal:</strong> Dotación actual 14/15. Vacantes: Enfermero/a (urgente), Monitor deportivo.<br>
+    <strong>Tendencia financiera:</strong> ${tendIng}. ${pAnt ? 'Ingresos período anterior: '+fmt(ingAnt)+'.' : ''}<br>
+  `;
+}
+
+// ─── PANEL NAV ───
+const TITULOS={resumen:'Resumen General',escuelas:'Escuelas Deportivas',reservas:'Reservas y Horarios',accesos:'Control de Accesos',personal:'Personal (RRHH)',finanzas:'Gestión Financiera',mantencion:'Plan de Mantención',kpis:'KPIs y Métricas'};
+function showPanel(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(el)el.classList.add('active');
+  document.getElementById('topbar-title').textContent=TITULOS[id]||id;
+  panelActual=id;
+  renderTodo();
+  if(id==='reservas') setTimeout(renderHorario, 50);
+}
+
+// ─── TABS ───
+function showTab(id,btn){
+  const parent=btn.closest('.panel');
+  parent.querySelectorAll('.tab-panel').forEach(t=>t.classList.remove('active'));
+  parent.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── MODALES ───
+function abrirModal(id){document.getElementById(id).classList.add('open');}
+function cerrarModal(id){document.getElementById(id).classList.remove('open');}
+function cerrarModalOverlay(e,id){if(e.target.classList.contains('modal-overlay'))cerrarModal(id);}
+
+// ─── HORARIO GRID ───
+const HORAS=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'];
+const RES_GRID={'09:00-1':'Club Norte','10:00-3':'Liga Mun.','18:00-1':'Renca FC','19:00-1':'Renca FC','14:00-5':'Escuela','15:00-5':'Escuela','11:00-6':'Torneo','11:00-7':'Torneo'};
+(function(){
+  const grid=document.getElementById('horario-grid');
+  const dias=['','Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  dias.forEach(d=>{const el=document.createElement('div');el.className=d?'dia-header':'hora-label';el.textContent=d;grid.appendChild(el);});
+  HORAS.forEach(h=>{
+    const lbl=document.createElement('div');lbl.className='hora-label';lbl.textContent=h;grid.appendChild(lbl);
+    for(let d=1;d<=7;d++){
+      const slot=document.createElement('div');
+      const k=h+'-'+d;
+      if(RES_GRID[k]){slot.className='slot slot-ocupado';slot.textContent=RES_GRID[k];}
+      else if(h==='12:00'&&d===3){slot.className='slot slot-mantencion';slot.textContent='Mant.';}
+      else{slot.className='slot slot-libre';slot.textContent='Libre';slot.onclick=()=>abrirModal('modal-reserva');}
+      grid.appendChild(slot);
+    }
+  });
+})();
+
+// ─── FILTRAR RESERVAS ───
+function filtrarReservas(v){renderReservas(getPeriodo(),v);}
+
+// ─── GUARDAR RESERVA ───
+function agregarSlotManual(slot){
+  // Agregar slot libre/bloqueo directo a la grilla sin pasar por reservas
+  SLOTS_MANUALES.push({
+    id: 'man_'+Date.now(),
+    fecha: slot.fecha,
+    horario: slot.horario,
+    espacio: slot.espacio,
+    quien: slot.quien||'—',
+    tipo: slot.tipo||'Bloqueado',
+    estado: slot.estado||'Bloqueado',
+    estadoCls: slot.estadoCls||'gris',
+    monto: slot.monto||0,
+    source: 'manual',
+    refIdx: -1
+  });
+  guardarDatos();
+  renderHorario();
+}
+
+function guardarReserva(){
+  const quien=document.getElementById('res-quien').value;
+  const fecha=document.getElementById('res-fecha').value;
+  const espacio=document.getElementById('res-espacio').value;
+  const hora=document.getElementById('res-hora').value;
+  const dur=parseInt(document.getElementById('res-dur').value)||1;
+  const tipo=document.getElementById('res-tipo').value;
+  const monto=parseInt(document.getElementById('res-monto').value)||0;
+  if(!quien||!fecha){alert('Completa nombre y fecha.');return;}
+  const d=new Date(fecha);
+  const f=(d.getDate()+'').padStart(2,'0')+'/'+(d.getMonth()+1+'').padStart(2,'0');
+  const p=getPeriodo();
+  const horFin = (parseInt(hora)+parseInt(dur)||1).toString().padStart(2,'0')+':00';
+  p.reservas.push({fecha:f,horario:hora+'–'+horFin,espacio,quien,tipo,monto,estado:'ok',est:'Confirmado'});
+  cerrarModal('modal-reserva');
+  guardarDatos();
+  renderTodo();
+  setTimeout(renderHorario, 80);
+  alert('Reserva confirmada para '+quien+' el '+f);
+}
+
+// ─── CHART ACCESOS ───
+function renderChartAccesos(){
+  const dias=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const vals=[88,102,95,120,145,180,110];
+  const max=Math.max(...vals);
+  const c=document.getElementById('chart-accesos');
+  if(!c)return;
+  c.innerHTML=vals.map((v,i)=>`
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;">
+      <div style="font-size:9px;color:var(--gris);">${v}</div>
+      <div style="width:100%;background:var(--verde-l);height:${Math.round((v/max)*90)}%;border-radius:3px 3px 0 0;"></div>
+      <div style="font-size:9px;color:var(--gris);">${dias[i]}</div>
+    </div>`).join('');
+}
+
+// ─── PLAN PREVENTIVO ───
+function renderPlanPreventivo(){
+  const items=[
+    {l:'Pasto sint. (cepillado + infill)',f:'Semanal',p:85},
+    {l:'Iluminación (revisión focos)',f:'Mensual',p:60},
+    {l:'Camarines (sanitización)',f:'Diario',p:100},
+    {l:'Pista atlética (marcas)',f:'Trimestral',p:80},
+    {l:'Áreas verdes (riego + corte)',f:'Quincenal',p:75},
+    {l:'Enfermería (stock botiquín)',f:'Mensual',p:90},
+  ];
+  const c=document.getElementById('plan-prev');
+  if(c)c.innerHTML=items.map(i=>`
+    <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>${i.l}</span><span class="mono">${i.f}</span></div>
+    <div class="prog-bg"><div class="prog-fill" style="width:${i.p}%;background:${i.p>=90?'var(--verde-l)':i.p>=60?'var(--alerta)':'var(--peligro)'};"></div></div></div>`).join('');
+}
+
+// ─── EXPORTAR EXCEL ───
+function exportarExcel(){
+  const p=getPeriodo();
+  const wb=XLSX.utils.book_new();
+  const wdRes=[['Fecha','Horario','Espacio','Solicitante','Tipo','Monto CLP','Estado'],...p.reservas.map(r=>[r.fecha,r.horario,r.espacio,r.quien,r.tipo,r.monto,r.est])];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdRes),'Reservas');
+  const wdFin=[['Fecha','Concepto','Categoría','Tipo','Monto CLP'],...p.movimientos.map(m=>[m.fecha,m.concepto,m.cat,m.est,m.monto])];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdFin),'Finanzas');
+  const wdInc=[['Fecha','Tipo','Severidad','Estado'],...p.incidencias.map(i=>[i.fecha,i.tipo,i.sevT,i.estT])];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdInc),'Incidencias');
+  const wdMant=[['Área','Tarea','Prioridad','Estado'],...p.mantencion.map(m=>[m.area,m.tarea,m.prioT,m.estT])];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdMant),'Mantención');
+  const ing=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const gas=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const wdKpi=[['KPI','Valor','Meta'],['Reservas en período',p.reservas.length,'—'],['Ingresos CLP',ing,'7800000'],['Gastos CLP',gas,'6200000'],['Resultado neto',ing-gas,'0'],['Cobertura %',Math.round((ing/gas)*100),'100'],['Incidencias',p.incidencias.length,'0'],['Mantenciones urgentes',p.mantencion.filter(m=>m.prio=='peligro').length,'0']];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdKpi),'KPIs');
+  XLSX.writeFile(wb,'LosTimlos_'+periodoActual+'.xlsx');
+}
+
+// ─── EXPORTAR WORD ───
+function exportarWord(){
+  const p=getPeriodo();
+  const periodo=document.getElementById('periodo-label').textContent;
+  const ing=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const gas=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Calibri,sans-serif;font-size:11pt;margin:2cm;}h1{font-size:16pt;color:#1a4a2e;}h2{font-size:13pt;color:#2d7a4f;margin-top:18pt;}table{border-collapse:collapse;width:100%;margin-bottom:12pt;}th{background:#1a4a2e;color:white;padding:5pt 8pt;font-size:9pt;text-align:left;}td{padding:4pt 8pt;border-bottom:1px solid #ddd;font-size:9pt;}tr:nth-child(even) td{background:#f4f9f6;}</style></head><body>
+<h1>Complejo Deportivo Los Tilos — Renca</h1>
+<p><strong>Informe de gestión · Período:</strong> ${periodo}<br><strong>Generado:</strong> ${new Date().toLocaleDateString('es-CL')}</p>
+<h2>Resumen ejecutivo</h2>
+<p>Reservas: <strong>${p.reservas.length}</strong> · Ingresos: <strong>${fmt(ing)}</strong> · Gastos: <strong>${fmt(gas)}</strong> · Resultado: <strong>${fmt(ing-gas)}</strong> · Cobertura: <strong>${Math.round((ing/gas)*100)}%</strong></p>
+<h2>Reservas del período</h2>
+<table><tr><th>Fecha</th><th>Horario</th><th>Espacio</th><th>Solicitante</th><th>Tipo</th><th>Monto</th></tr>${p.reservas.map(r=>'<tr><td>'+r.fecha+'</td><td>'+r.horario+'</td><td>'+r.espacio+'</td><td>'+r.quien+'</td><td>'+r.tipo+'</td><td>$'+r.monto.toLocaleString('es-CL')+'</td></tr>').join('')}</table>
+<h2>Movimientos financieros</h2>
+<table><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Tipo</th><th>Monto CLP</th></tr>${p.movimientos.map(m=>'<tr><td>'+m.fecha+'</td><td>'+m.concepto+'</td><td>'+m.cat+'</td><td>'+m.est+'</td><td>'+(m.monto>0?'+':'')+m.monto.toLocaleString('es-CL')+'</td></tr>').join('')}</table>
+<h2>Incidencias</h2>
+<table><tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>Estado</th></tr>${p.incidencias.map(i=>'<tr><td>'+i.fecha+'</td><td>'+i.tipo+'</td><td>'+i.sevT+'</td><td>'+i.estT+'</td></tr>').join('')}</table>
+<h2>Mantención</h2>
+<table><tr><th>Área</th><th>Tarea</th><th>Prioridad</th><th>Estado</th></tr>${p.mantencion.map(m=>'<tr><td>'+m.area+'</td><td>'+m.tarea+'</td><td>'+m.prioT+'</td><td>'+m.estT+'</td></tr>').join('')}</table>
+</body></html>`;
+  const blob=new Blob([html],{type:'application/msword'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='LosTimlos_Informe_'+periodoActual+'.doc';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ─── PDF / PRINT ───
+function exportarPDF(){window.print();}
+function imprimirPagina(){window.print();}
+
+// ─── SELECTOR RÁPIDO ───
+function setPeriodo(tipo){
+  const h=new Date();
+  let d,h2;
+  if(tipo==='mes'){
+    d=new Date(h.getFullYear(),h.getMonth(),1);
+    h2=new Date(h.getFullYear(),h.getMonth()+1,0);
+  } else if(tipo==='anterior'){
+    d=new Date(h.getFullYear(),h.getMonth()-1,1);
+    h2=new Date(h.getFullYear(),h.getMonth(),0);
+  } else if(tipo==='trimestre'){
+    d=new Date(h.getFullYear(),h.getMonth()-2,1);
+    h2=new Date(h.getFullYear(),h.getMonth()+1,0);
+  }
+  document.getElementById('fecha-desde').value=d.toISOString().split('T')[0];
+  document.getElementById('fecha-hasta').value=h2.toISOString().split('T')[0];
+  aplicarFiltro();
+}
+
+// ─── RESUMEN MULTI-PERÍODO (gráfico comparativo) ───
+function renderGraficoComparativo(){
+  const periodos=['2025-06','2025-07','2025-08'];
+  const labels=['Jun 2025','Jul 2025','Ago 2025'];
+  const ing=periodos.map(k=>{
+    const p=DATA[k]; if(!p) return 0;
+    return p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  });
+  const gas=periodos.map(k=>{
+    const p=DATA[k]; if(!p) return 0;
+    return Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  });
+  const maxVal=Math.max(...ing,...gas);
+  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const c=document.getElementById('grafico-comparativo');
+  if(!c) return;
+  c.innerHTML=`
+    <div style="display:flex;gap:16px;height:130px;align-items:flex-end;margin-bottom:8px;">
+      ${periodos.map((k,i)=>`
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+          <div style="display:flex;gap:3px;align-items:flex-end;height:110px;">
+            <div style="width:22px;background:#4caf78;height:${Math.round((ing[i]/maxVal)*100)}%;border-radius:3px 3px 0 0;position:relative;" title="Ingresos: ${fmt(ing[i])}"></div>
+            <div style="width:22px;background:#e57373;height:${Math.round((gas[i]/maxVal)*100)}%;border-radius:3px 3px 0 0;position:relative;" title="Gastos: ${fmt(gas[i])}"></div>
+          </div>
+          <div style="font-size:10px;color:var(--gris);text-align:center;">${labels[i]}</div>
+          <div style="font-size:9px;color:var(--verde-m);font-weight:500;">${fmt(ing[i])}</div>
+        </div>`).join('')}
+    </div>
+    <div style="display:flex;gap:14px;font-size:11px;color:var(--gris);">
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;background:#4caf78;border-radius:2px;display:inline-block;"></span>Ingresos</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;background:#e57373;border-radius:2px;display:inline-block;"></span>Gastos</span>
+    </div>`;
+}
+
+
+// ══════════════════════════════════════
+// FUNCIONES CRUD — EDITAR / BORRAR
+// ══════════════════════════════════════
+
+// ─── BORRAR con confirmación ───
+function confirmarBorrar(msg, fn){
+  if(confirm('¿Eliminar ' + msg + '?\nEsta acción no se puede deshacer.')) fn();
+}
+
+// ─── RESERVAS ───
+function borrarReserva(idx){
+  confirmarBorrar('esta reserva', ()=>{
+    getPeriodo().reservas.splice(idx,1);
+    guardarDatos();
+    renderTodo();
+  });
+}
+function editarReserva(idx){
+  const r=getPeriodo().reservas[idx];
+  abrirModalEdicion('Editar reserva',[
+    {id:'eq',label:'Solicitante',type:'text',val:r.quien},
+    {id:'ef',label:'Fecha',type:'text',val:r.fecha},
+    {id:'ehor',label:'Horario',type:'text',val:r.horario},
+    {id:'eesp',label:'Espacio',type:'select',val:r.espacio,opts:['Cancha 1 (Fútbol 11)','Cancha 2 (Fútbol 11)','Pista atlética','Quincho','C1 + C2']},
+    {id:'etip',label:'Tipo',type:'select',val:r.tipo,opts:['Entrenamiento','Partido amistoso','Torneo','Evento corporativo','Escuela deportiva']},
+    {id:'emon',label:'Monto (CLP)',type:'number',val:r.monto},
+    {id:'eest',label:'Estado',type:'select',val:r.est,opts:['Confirmado','Reservado','En revisión','Cancelado']},
+  ], ()=>{
+    r.quien=document.getElementById('eq').value;
+    r.fecha=document.getElementById('ef').value;
+    r.horario=document.getElementById('ehor').value;
+    r.espacio=document.getElementById('eesp').value;
+    r.tipo=document.getElementById('etip').value;
+    r.monto=parseInt(document.getElementById('emon').value)||0;
+    r.est=document.getElementById('eest').value;
+    r.estado=r.est==='Confirmado'?'ok':r.est==='Cancelado'?'peligro':'alerta';
+    renderTodo();
+  });
+}
+
+// ─── MOVIMIENTOS ───
+function borrarMovimiento(idx){
+  confirmarBorrar('este movimiento financiero', ()=>{
+    getPeriodo().movimientos.splice(idx,1);
+    guardarDatos();
+    renderTodo();
+  });
+}
+function editarMovimiento(idx){
+  const m=getPeriodo().movimientos[idx];
+  abrirModalEdicion('Editar movimiento',[
+    {id:'emf',label:'Fecha',type:'text',val:m.fecha},
+    {id:'emc',label:'Concepto',type:'text',val:m.concepto},
+    {id:'emcat',label:'Categoría',type:'select',val:m.cat,opts:['Arriendos','Eventos','Escuelas','Espacios','Sponsorización','Personal','Mantención','Suministros','Otro']},
+    {id:'emtip',label:'Tipo',type:'select',val:m.est,opts:['Ingreso','Egreso']},
+    {id:'emmonto',label:'Monto (CLP, negativo si es egreso)',type:'number',val:m.monto},
+  ], ()=>{
+    m.fecha=document.getElementById('emf').value;
+    m.concepto=document.getElementById('emc').value;
+    m.cat=document.getElementById('emcat').value;
+    m.est=document.getElementById('emtip').value;
+    const v=parseInt(document.getElementById('emmonto').value)||0;
+    m.monto=m.est==='Egreso'?-Math.abs(v):Math.abs(v);
+    m.tipo=m.monto>0?'ok':'peligro';
+    renderTodo();
+  });
+}
+
+// ─── INCIDENCIAS ───
+function borrarIncidencia(idx){
+  confirmarBorrar('esta incidencia', ()=>{
+    getPeriodo().incidencias.splice(idx,1);
+    guardarDatos();
+    renderTodo();
+  });
+}
+function editarIncidencia(idx){
+  const inc=getPeriodo().incidencias[idx];
+  abrirModalEdicion('Editar incidencia',[
+    {id:'eif',label:'Fecha y hora',type:'text',val:inc.fecha},
+    {id:'eit',label:'Tipo',type:'select',val:inc.tipo,opts:['Acceso no autorizado','Lesión deportiva','Daño a infraestructura','Conflicto entre usuarios','Falla técnica','Otro']},
+    {id:'eisev',label:'Severidad',type:'select',val:inc.sevT,opts:['Baja','Media','Alta']},
+    {id:'eiest',label:'Estado',type:'select',val:inc.estT,opts:['Abierta','En revisión','Gestionado','Cerrado']},
+  ], ()=>{
+    inc.fecha=document.getElementById('eif').value;
+    inc.tipo=document.getElementById('eit').value;
+    inc.sevT=document.getElementById('eisev').value;
+    inc.sev=inc.sevT==='Alta'?'peligro':inc.sevT==='Media'?'alerta':'ok';
+    inc.estT=document.getElementById('eiest').value;
+    inc.estado=inc.estT==='Cerrado'||inc.estT==='Gestionado'?'ok':inc.estT==='En revisión'?'info':'peligro';
+    renderTodo();
+  });
+}
+
+// ─── MANTENCIÓN ───
+function borrarMantencion(idx){
+  confirmarBorrar('esta tarea de mantención', ()=>{
+    getPeriodo().mantencion.splice(idx,1);
+    guardarDatos();
+    renderTodo();
+  });
+}
+function editarMantencion(idx){
+  const m=getPeriodo().mantencion[idx];
+  abrirModalEdicion('Editar tarea de mantención',[
+    {id:'ema',label:'Área',type:'select',val:m.area,opts:['Cancha 1','Cancha 2','Pista atlética','Camarines','Enfermería','Acceso principal','Áreas verdes','Iluminación','Quincho','Red eléctrica']},
+    {id:'emt',label:'Tarea',type:'text',val:m.tarea},
+    {id:'emp',label:'Prioridad',type:'select',val:m.prioT,opts:['Urgente','Media','Baja']},
+    {id:'emes',label:'Estado',type:'select',val:m.estT,opts:['Programado','En proceso','Pendiente','Completado']},
+  ], ()=>{
+    m.area=document.getElementById('ema').value;
+    m.tarea=document.getElementById('emt').value;
+    m.prioT=document.getElementById('emp').value;
+    m.prio=m.prioT==='Urgente'?'peligro':m.prioT==='Media'?'alerta':'ok';
+    m.estT=document.getElementById('emes').value;
+    m.estado=m.estT==='Completado'?'ok':m.estT==='En proceso'?'alerta':'gris';
+    renderTodo();
+  });
+}
+
+// ─── EVENTOS ───
+function borrarEvento(idx){
+  confirmarBorrar('este evento', ()=>{
+    getPeriodo().eventos.splice(idx,1);
+    guardarDatos();
+    renderTodo();
+  });
+}
+function editarEvento(idx){
+  const e=getPeriodo().eventos[idx];
+  abrirModalEdicion('Editar evento',[
+    {id:'eev',label:'Nombre del evento',type:'text',val:e.evento},
+    {id:'eef',label:'Fecha',type:'text',val:e.fecha},
+    {id:'eee',label:'Espacio',type:'select',val:e.espacio,opts:['Cancha 1','Cancha 2','C1 + C2','Pista atlética','Exteriores']},
+    {id:'eest2',label:'Estado',type:'select',val:e.estT,opts:['Confirmado','En gestión','Aprobado','Exitoso','Cancelado']},
+  ], ()=>{
+    e.evento=document.getElementById('eev').value;
+    e.fecha=document.getElementById('eef').value;
+    e.espacio=document.getElementById('eee').value;
+    e.estT=document.getElementById('eest2').value;
+    e.estado=e.estT==='Confirmado'||e.estT==='Exitoso'||e.estT==='Aprobado'?'ok':e.estT==='En gestión'?'alerta':'peligro';
+    renderTodo();
+  });
+}
+
+// ══════════════════════════════════════
+// MODAL DE EDICIÓN GENÉRICO
+// ══════════════════════════════════════
+function abrirModalEdicion(titulo, campos, onGuardar){
+  // Crear modal dinámico
+  let existing=document.getElementById('modal-edicion');
+  if(existing) existing.remove();
+
+  const camposHTML=campos.map(c=>{
+    let input='';
+    if(c.type==='select'){
+      input=`<select class="form-select" id="${c.id}">
+        ${c.opts.map(o=>`<option${o===c.val?' selected':''}>${o}</option>`).join('')}
+      </select>`;
+    } else {
+      input=`<input type="${c.type}" class="form-input" id="${c.id}" value="${String(c.val).replace(/"/g,'&quot;')}">`;
+    }
+    return `<div class="form-group"><label class="form-label">${c.label}</label>${input}</div>`;
+  }).join('');
+
+  const modal=document.createElement('div');
+  modal.id='modal-edicion';
+  modal.className='modal-overlay open';
+  modal.innerHTML=`
+    <div class="modal">
+      <div class="modal-header">
+        <span class="fw-500">${titulo}</span>
+        <button class="close-btn" onclick="document.getElementById('modal-edicion').remove()">×</button>
+      </div>
+      <div class="modal-body">${camposHTML}</div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-edicion').remove()">Cancelar</button>
+        <button class="btn btn-primary btn-sm" id="btn-guardar-edicion">Guardar cambios</button>
+      </div>
+    </div>`;
+  modal.onclick=e=>{if(e.target===modal) modal.remove();};
+  document.body.appendChild(modal);
+  document.getElementById('btn-guardar-edicion').onclick=()=>{
+    onGuardar();
+    guardarDatos();
+    modal.remove();
+  };
+}
+
+// ══════════════════════════════════════
+// ESCUELAS DEPORTIVAS
+// ══════════════════════════════════════
+function renderEscuelas(p){
+  const alumnos = p.alumnos || [];
+  const total = alumnos.length;
+  const ingEsc = alumnos.filter(a=>a.pago==='ok').reduce((s,a)=>s+a.mensualidad,0);
+  const pend = alumnos.filter(a=>a.pago!=='ok').length;
+  const asistProm = total ? Math.round(alumnos.reduce((s,a)=>s+a.asistencia,0)/total) : 0;
+  const fmt = v => v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const s = id => document.getElementById(id);
+  if(s('esc-total')) s('esc-total').textContent = total;
+  if(s('esc-ingresos')) s('esc-ingresos').textContent = fmt(ingEsc);
+  if(s('esc-pendientes')) s('esc-pendientes').textContent = pend;
+  if(s('esc-asistencia')) s('esc-asistencia').textContent = asistProm+'%';
+  renderAlumnos(alumnos, '');
+  renderDisciplinas(alumnos);
+}
+
+function renderAlumnos(alumnos, filtro){
+  const lista = filtro ? alumnos.filter(a=>a.nombre.toLowerCase().includes(filtro.toLowerCase())||a.disciplina.toLowerCase().includes(filtro.toLowerCase())) : alumnos;
+  const tb = document.getElementById('tbody-alumnos');
+  if(!tb) return;
+  tb.innerHTML = lista.map((a,i)=>{
+    const idx = (getPeriodo().alumnos||[]).indexOf(a);
+    const color = a.asistencia>=85?'var(--verde-l)':a.asistencia>=70?'var(--alerta)':'var(--peligro)';
+    return `<tr>
+      <td>${a.nombre}</td>
+      <td><span class="st st-info" style="font-size:10px;">${a.disciplina}</span></td>
+      <td style="text-align:center;">${a.edad}</td>
+      <td class="mono">$${a.mensualidad.toLocaleString('es-CL')}</td>
+      <td><span class="st st-${a.pago}">${a.pagoT}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <div class="prog-bg" style="width:60px;"><div class="prog-fill" style="width:${a.asistencia}%;background:${color};"></div></div>
+          <span style="font-size:10px;font-family:'DM Mono',monospace;">${a.asistencia}%</span>
+        </div>
+      </td>
+      <td><div class="acciones">
+        <button class="btn-edit" onclick="editarAlumno(${idx})">✏ Editar</button>
+        <button class="btn-del" onclick="borrarAlumno(${idx})">🗑 Borrar</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDisciplinas(alumnos){
+  const c = document.getElementById('disciplinas-chart');
+  if(!c) return;
+  const disc = {};
+  alumnos.forEach(a=>{ disc[a.disciplina]=(disc[a.disciplina]||0)+1; });
+  const total = alumnos.length || 1;
+  const colores = {'Fútbol':'#2d7a4f','Atletismo':'#1d6fa4','Multideporte':'#d97706'};
+  c.innerHTML = Object.entries(disc).map(([d,n])=>`
+    <div class="fin-row">
+      <span class="fin-label" style="min-width:120px;">${d}</span>
+      <div class="fin-bg"><div class="fin-fill" style="width:${Math.round(n/total*100)}%;background:${colores[d]||'#6b7280'};"></div></div>
+      <span class="fin-val">${n} alumnos</span>
+    </div>`).join('')
+  + `<div style="margin-top:14px;padding:12px;background:var(--verde-xl);border-radius:7px;">
+    <div style="font-size:11px;font-weight:500;color:var(--verde);margin-bottom:6px;">Recaudación por disciplina</div>
+    ${Object.entries(disc).map(([d,n])=>`<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>${d}</span><span class="mono">$${((alumnos.filter(a=>a.disciplina===d&&a.pago==='ok').reduce((s,a)=>s+a.mensualidad,0))/1000).toFixed(0)}K</span></div>`).join('')}
+  </div>`;
+}
+
+function filtrarAlumnos(v){
+  renderAlumnos(getPeriodo().alumnos||[], v);
+}
+
+function borrarAlumno(idx){
+  confirmarBorrar('este alumno', ()=>{
+    getPeriodo().alumnos.splice(idx,1);
+    guardarDatos();
+    renderTodo();
+  });
+}
+
+function editarAlumno(idx){
+  const a = getPeriodo().alumnos[idx];
+  abrirModalEdicion('Editar alumno',[
+    {id:'ean',label:'Nombre completo',type:'text',val:a.nombre},
+    {id:'ead',label:'Disciplina',type:'select',val:a.disciplina,opts:['Fútbol','Atletismo','Multideporte']},
+    {id:'eae',label:'Edad',type:'number',val:a.edad},
+    {id:'eam',label:'Mensualidad (CLP)',type:'number',val:a.mensualidad},
+    {id:'eap',label:'Estado de pago',type:'select',val:a.pagoT,opts:['Al día','Pendiente','Vencido']},
+    {id:'eaas',label:'Asistencia (%)',type:'number',val:a.asistencia},
+  ], ()=>{
+    a.nombre=document.getElementById('ean').value;
+    a.disciplina=document.getElementById('ead').value;
+    a.edad=parseInt(document.getElementById('eae').value)||0;
+    a.mensualidad=parseInt(document.getElementById('eam').value)||0;
+    a.pagoT=document.getElementById('eap').value;
+    a.pago=a.pagoT==='Al día'?'ok':a.pagoT==='Pendiente'?'alerta':'peligro';
+    a.asistencia=Math.min(100,Math.max(0,parseInt(document.getElementById('eaas').value)||0));
+    renderTodo();
+  });
+}
+
+function abrirModalEscuela(){
+  abrirModalEdicion('Nueva matrícula',[
+    {id:'ean',label:'Nombre completo',type:'text',val:''},
+    {id:'ead',label:'Disciplina',type:'select',val:'Fútbol',opts:['Fútbol','Atletismo','Multideporte']},
+    {id:'eae',label:'Edad',type:'number',val:''},
+    {id:'eam',label:'Mensualidad (CLP)',type:'number',val:'30000'},
+    {id:'eap',label:'Estado de pago',type:'select',val:'Al día',opts:['Al día','Pendiente','Vencido']},
+    {id:'eaas',label:'Asistencia (%)',type:'number',val:'100'},
+  ], ()=>{
+    const nombre=document.getElementById('ean').value;
+    if(!nombre){alert('Ingresa el nombre del alumno.');return;}
+    const pagoT=document.getElementById('eap').value;
+    getPeriodo().alumnos = getPeriodo().alumnos||[];
+    getPeriodo().alumnos.push({
+      nombre,
+      disciplina:document.getElementById('ead').value,
+      edad:parseInt(document.getElementById('eae').value)||0,
+      mensualidad:parseInt(document.getElementById('eam').value)||30000,
+      pagoT,
+      pago:pagoT==='Al día'?'ok':pagoT==='Pendiente'?'alerta':'peligro',
+      asistencia:parseInt(document.getElementById('eaas').value)||100,
+    });
+    renderTodo();
+  });
+}
+
+// ══════════════════════════════════════
+// NOTIFICACIONES AUTOMÁTICAS
+// ══════════════════════════════════════
+function verificarAlertas(){
+  const p = getPeriodo();
+  const alertas = [];
+  // Mantenciones urgentes
+  const urg = p.mantencion.filter(m=>m.prio==='peligro'&&m.estado!=='ok');
+  if(urg.length) alertas.push({tipo:'peligro',msg:`${urg.length} mantención(es) urgente(s) sin resolver: ${urg.map(m=>m.area).join(', ')}`});
+  // Incidencias abiertas
+  const incAb = p.incidencias.filter(i=>i.estado!=='ok');
+  if(incAb.length) alertas.push({tipo:'alerta',msg:`${incAb.length} incidencia(s) pendiente(s) de cierre`});
+  // Pagos vencidos escuelas
+  const venc = (p.alumnos||[]).filter(a=>a.pago==='peligro');
+  if(venc.length) alertas.push({tipo:'alerta',msg:`${venc.length} alumno(s) con pago vencido: ${venc.map(a=>a.nombre.split(' ')[0]).join(', ')}`});
+  // Cobertura baja
+  const ing = p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const gas = Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  if(gas>0 && (ing/gas)<0.85) alertas.push({tipo:'alerta',msg:`Cobertura operacional en ${Math.round(ing/gas*100)}% — por debajo del 85%`});
+
+  const banner = document.getElementById('notif-banner');
+  if(!banner) return;
+  if(!alertas.length){
+    banner.style.display='none'; return;
+  }
+  banner.style.display='block';
+  banner.innerHTML = alertas.map(a=>`
+    <div class="alert-banner ${a.tipo==='peligro'?'alert-danger':'alert-warn'}" style="margin-bottom:6px;">
+      ${a.tipo==='peligro'?'🔴':'⚠'} ${a.msg}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════
+// PERSISTENCIA LOCAL (localStorage)
+// ══════════════════════════════════════
+function guardarDatos(){
+  try{
+    localStorage.setItem('tilos_data', JSON.stringify(DATA));
+    localStorage.setItem('tilos_slots', JSON.stringify(SLOTS_MANUALES));
+  } catch(e){}
+}
+function cargarDatos(){
+  try{
+    const saved = localStorage.getItem('tilos_data');
+    if(saved){ const parsed=JSON.parse(saved); Object.assign(DATA, parsed); }
+    const slots = localStorage.getItem('tilos_slots');
+    if(slots){ SLOTS_MANUALES.splice(0,SLOTS_MANUALES.length,...JSON.parse(slots)); }
+  } catch(e){}
+}
+
+
+// ─── DATOS PERSONAL ───
+const PERSONAL = [
+  {cargo:'Director/a del complejo',n:1,turno:'General',estado:'ok',estT:'Activo'},
+  {cargo:'Administrador/a',n:1,turno:'Mañana',estado:'ok',estT:'Activo'},
+  {cargo:'Encargado operaciones',n:1,turno:'Rotativo',estado:'ok',estT:'Activo'},
+  {cargo:'Guardias de seguridad',n:3,turno:'3 turnos',estado:'ok',estT:'Activo'},
+  {cargo:'Auxiliares de servicio',n:3,turno:'Rotativo',estado:'ok',estT:'Activo'},
+  {cargo:'Técnico mantención',n:2,turno:'Diurno',estado:'ok',estT:'Activo'},
+  {cargo:'Entrenadores / Monitores',n:2,turno:'Deportivo',estado:'alerta',estT:'1 vacante'},
+  {cargo:'Enfermero/a',n:1,turno:'Diurno',estado:'peligro',estT:'Vacante'},
+];
+
+function renderPersonal(){
+  const tb = document.getElementById('tbody-personal');
+  if(!tb) return;
+  tb.innerHTML = PERSONAL.map((p,i)=>`
+    <tr><td>${p.cargo}</td><td style="text-align:center;">${p.n}</td><td>${p.turno}</td>
+    <td><span class="st st-${p.estado}">${p.estT}</span></td>
+    <td><div class="acciones">
+      <button class="btn-edit" onclick="editarPersonal(${i})">✏ Editar</button>
+      <button class="btn-del" onclick="borrarPersonal(${i})">🗑 Borrar</button>
+    </div></td></tr>`).join('');
+}
+
+function editarPersonal(idx){
+  const p = PERSONAL[idx];
+  abrirModalEdicion('Editar cargo',[
+    {id:'epc',label:'Cargo',type:'text',val:p.cargo},
+    {id:'epn',label:'Cantidad de personas',type:'number',val:p.n},
+    {id:'ept',label:'Turno',type:'select',val:p.turno,opts:['Mañana (07–15h)','Tarde (15–22h)','Noche (22–07h)','Rotativo','General','3 turnos','Diurno','Deportivo']},
+    {id:'epe',label:'Estado',type:'select',val:p.estT,opts:['Activo','1 vacante','Vacante','Baja temporal']},
+  ], ()=>{
+    p.cargo=document.getElementById('epc').value;
+    p.n=parseInt(document.getElementById('epn').value)||1;
+    p.turno=document.getElementById('ept').value;
+    p.estT=document.getElementById('epe').value;
+    p.estado=p.estT==='Activo'?'ok':p.estT==='Vacante'?'peligro':'alerta';
+    renderPersonal();
+    guardarDatos();
+  });
+}
+
+function borrarPersonal(idx){
+  confirmarBorrar('este cargo de personal', ()=>{
+    PERSONAL.splice(idx,1);
+    renderPersonal();
+    guardarDatos();
+  });
+}
+
+function editarActividad(idx){
+  const a = getPeriodo().actividad[idx];
+  abrirModalEdicion('Editar registro de actividad',[
+    {id:'eaf',label:'Fecha',type:'text',val:a.fecha},
+    {id:'eaev',label:'Evento / descripción',type:'text',val:a.evento},
+    {id:'eaest',label:'Estado',type:'select',val:a.estT,opts:['OK','Exitoso','Pendiente','Gestionado','Confirmada','Cerrado','Firmado']},
+  ], ()=>{
+    a.fecha=document.getElementById('eaf').value;
+    a.evento=document.getElementById('eaev').value;
+    a.estT=document.getElementById('eaest').value;
+    a.estado=a.estT==='OK'||a.estT==='Exitoso'||a.estT==='Completado'||a.estT==='Firmado'?'ok':a.estT==='Pendiente'?'alerta':'info';
+    renderTodo();
+    guardarDatos();
+  });
+}
+
+function borrarActividad(idx){
+  confirmarBorrar('este registro de actividad', ()=>{
+    getPeriodo().actividad.splice(idx,1);
+    renderTodo();
+    guardarDatos();
+  });
+}
+
+// ══════════════════════════════════════
+// PLAN DE TRABAJO — WORD Y PDF
+// ══════════════════════════════════════
+function generarPlanWord(){
+  const hoy = new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'long',year:'numeric'});
+  const periodo = document.getElementById('periodo-label').textContent;
+  const p = getPeriodo();
+  const ing = p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const egr = Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const neto = ing - egr;
+  const cob = egr>0 ? Math.round(ing/egr*100) : 0;
+  const fmt = v => '$'+Math.abs(v).toLocaleString('es-CL');
+  const fmtS = v => (v>=0?'+':'-')+'$'+Math.abs(v).toLocaleString('es-CL');
+  const ingCats = p.movimientos.filter(m=>m.monto>0).reduce((acc,m)=>{acc[m.cat]=(acc[m.cat]||0)+m.monto;return acc;},{});
+  const egrCats = p.movimientos.filter(m=>m.monto<0).reduce((acc,m)=>{acc[m.cat]=(acc[m.cat]||0)+Math.abs(m.monto);return acc;},{});
+  const alumnos = p.alumnos||[];
+  const personalTotal = PERSONAL.reduce((s,pp)=>s+pp.n,0);
+  const vacantes = PERSONAL.filter(pp=>pp.estado==='peligro').map(pp=>pp.cargo).join(', ');
+  const mantUrg = p.mantencion.filter(m=>m.prio==='peligro').length;
+
+  const css = `body{font-family:Calibri,sans-serif;font-size:11pt;margin:2.5cm;color:#1c1c1c;line-height:1.6;}
+h1{font-size:18pt;color:#1a4a2e;border-bottom:3px solid #2d7a4f;padding-bottom:8pt;margin-bottom:6pt;}
+h2{font-size:13pt;color:#2d7a4f;margin-top:20pt;margin-bottom:6pt;border-left:4px solid #4caf78;padding-left:8pt;}
+h3{font-size:11pt;color:#1a4a2e;margin-top:12pt;margin-bottom:4pt;}
+table{border-collapse:collapse;width:100%;margin:10pt 0 14pt;}
+th{background:#1a4a2e;color:white;padding:6pt 9pt;font-size:9.5pt;text-align:left;}
+td{padding:5pt 9pt;border-bottom:1px solid #e5e7eb;font-size:9.5pt;}
+tr:nth-child(even) td{background:#f4f9f6;}
+.ok{color:#1a6e3e;font-weight:bold;}.warn{color:#92400e;font-weight:bold;}.danger{color:#991b1b;font-weight:bold;}
+.resalto{background:#e8f5ee;padding:8pt 12pt;border-radius:4pt;margin:8pt 0;}
+hr{border:none;border-top:1px solid #e5e7eb;margin:16pt 0;}p{margin:4pt 0 10pt;}`;
+
+  let rowsIng = '';
+  Object.entries(ingCats).sort((a,b)=>b[1]-a[1]).forEach(([cat,val])=>{
+    rowsIng += '<tr><td>'+cat+'</td><td>'+fmt(val)+'</td><td>'+Math.round(val/ing*100)+'%</td></tr>';
+  });
+  rowsIng += '<tr style="font-weight:bold;background:#e8f5ee;"><td>TOTAL INGRESOS</td><td>'+fmt(ing)+'</td><td>100%</td></tr>';
+
+  let rowsEgr = '';
+  Object.entries(egrCats).sort((a,b)=>b[1]-a[1]).forEach(([cat,val])=>{
+    const tipo = cat==='Personal'?'Fijo':['Mantención','Suministros','Servicios externos'].includes(cat)?'Variable':'Otro';
+    rowsEgr += '<tr><td>'+cat+'</td><td>'+fmt(val)+'</td><td>'+Math.round(val/egr*100)+'%</td><td>'+tipo+'</td></tr>';
+  });
+  rowsEgr += '<tr style="font-weight:bold;background:#fee2e2;"><td>TOTAL EGRESOS</td><td>'+fmt(egr)+'</td><td>100%</td><td>—</td></tr>';
+
+  let rowsMov = '';
+  p.movimientos.forEach(m=>{
+    rowsMov += '<tr><td>'+m.fecha+'</td><td>'+m.concepto+'</td><td>'+m.cat+'</td><td>'+m.est+'</td>'
+      +'<td style="color:'+(m.monto>0?'#1a6e3e':'#991b1b')+';font-weight:bold;">'+(m.monto>0?'+':'')+fmt(m.monto)+'</td></tr>';
+  });
+
+  let rowsRes = '';
+  p.reservas.forEach(r=>{
+    rowsRes += '<tr><td>'+r.fecha+'</td><td>'+r.horario+'</td><td>'+r.espacio+'</td><td>'+r.quien+'</td><td>'+r.tipo+'</td><td>$'+r.monto.toLocaleString('es-CL')+'</td><td>'+r.est+'</td></tr>';
+  });
+
+  let rowsAlumnos = '';
+  if(alumnos.length>0){
+    alumnos.forEach(a=>{
+      rowsAlumnos += '<tr><td>'+a.nombre+'</td><td>'+a.disciplina+'</td><td>'+a.edad+'</td><td>$'+a.mensualidad.toLocaleString('es-CL')+'</td><td>'+a.pagoT+'</td><td>'+a.asistencia+'%</td></tr>';
+    });
+  }
+
+  let rowsInc = p.incidencias.length>0 ? '' : '<tr><td colspan="4">Sin incidencias registradas.</td></tr>';
+  p.incidencias.forEach(i=>{ rowsInc += '<tr><td>'+i.fecha+'</td><td>'+i.tipo+'</td><td>'+i.sevT+'</td><td>'+i.estT+'</td></tr>'; });
+
+  let rowsMant = '';
+  p.mantencion.forEach(m=>{ rowsMant += '<tr><td>'+m.area+'</td><td>'+m.tarea+'</td><td>'+m.prioT+'</td><td>'+m.estT+'</td></tr>'; });
+
+  let rowsEvt = p.eventos.length>0 ? '' : '<tr><td colspan="4">Sin eventos registrados.</td></tr>';
+  p.eventos.forEach(e=>{ rowsEvt += '<tr><td>'+e.evento+'</td><td>'+e.fecha+'</td><td>'+e.espacio+'</td><td>'+e.estT+'</td></tr>'; });
+
+  let rowsPer = '';
+  PERSONAL.forEach(pp=>{ rowsPer += '<tr><td>'+pp.cargo+'</td><td>'+pp.n+'</td><td>'+pp.turno+'</td><td class="'+(pp.estado==='ok'?'ok':pp.estado==='peligro'?'danger':'warn')+'">'+pp.estT+'</td></tr>'; });
+
+  const doc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'+css+'</style></head><body>'
+    +'<h1>PLAN DE TRABAJO Y GESTIÓN — COMPLEJO DEPORTIVO LOS TILOS</h1>'
+    +'<p><strong>Período:</strong> '+periodo+' &nbsp;·&nbsp; <strong>Generado:</strong> '+hoy+'</p>'
+    +'<div class="resalto">Reservas: <strong>'+p.reservas.length+'</strong> &nbsp;|&nbsp; '
+    +'Ingresos: <strong>'+fmt(ing)+'</strong> &nbsp;|&nbsp; Egresos: <strong>'+fmt(egr)+'</strong> &nbsp;|&nbsp; '
+    +'Resultado: <strong class="'+(neto>=0?'ok':'danger')+'">'+fmtS(neto)+'</strong> &nbsp;|&nbsp; '
+    +'Cobertura: <strong class="'+(cob>=100?'ok':cob>=80?'warn':'danger')+'">'+cob+'%</strong></div>'
+
+    +'<h2>1. Ingresos por categoría</h2>'
+    +'<table><tr><th>Categoría</th><th>Monto</th><th>Participación</th></tr>'+rowsIng+'</table>'
+
+    +'<h2>2. Egresos por categoría</h2>'
+    +'<table><tr><th>Categoría</th><th>Monto</th><th>Participación</th><th>Tipo</th></tr>'+rowsEgr+'</table>'
+
+    +'<h2>3. Movimientos del período</h2>'
+    +'<table><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Tipo</th><th>Monto</th></tr>'+rowsMov+'</table>'
+
+    +'<h2>4. Reservas ('+p.reservas.length+')</h2>'
+    +'<table><tr><th>Fecha</th><th>Horario</th><th>Espacio</th><th>Solicitante</th><th>Tipo</th><th>Monto</th><th>Estado</th></tr>'+rowsRes+'</table>'
+
+    +(alumnos.length>0
+      ?'<h2>5. Escuelas Deportivas ('+alumnos.length+' alumnos)</h2>'
+       +'<table><tr><th>Alumno</th><th>Disciplina</th><th>Edad</th><th>Mensualidad</th><th>Pago</th><th>Asistencia</th></tr>'+rowsAlumnos+'</table>'
+      :'<h2>5. Escuelas Deportivas</h2><p>Sin alumnos registrados en el período.</p>')
+
+    +'<h2>6. Incidencias</h2>'
+    +'<table><tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>Estado</th></tr>'+rowsInc+'</table>'
+
+    +'<h2>7. Mantención</h2>'
+    +'<table><tr><th>Área</th><th>Tarea</th><th>Prioridad</th><th>Estado</th></tr>'+rowsMant+'</table>'
+    +'<p>Tareas urgentes pendientes: <strong class="'+(mantUrg>0?'danger':'ok')+'">'+mantUrg+'</strong></p>'
+
+    +'<h2>8. Eventos</h2>'
+    +'<table><tr><th>Evento</th><th>Fecha</th><th>Espacio</th><th>Estado</th></tr>'+rowsEvt+'</table>'
+
+    +'<h2>9. Personal ('+personalTotal+' personas)</h2>'
+    +'<table><tr><th>Cargo</th><th>N°</th><th>Turno</th><th>Estado</th></tr>'+rowsPer+'</table>'
+    +(vacantes?'<p>Vacantes: <strong class="danger">'+vacantes+'</strong></p>':'')
+
+    +'<hr><p style="font-size:9pt;color:#9ca3af;text-align:center;">Complejo Deportivo Los Tilos · '+periodo+' · '+hoy+'</p>'
+    +'</body></html>';
+
+  mostrarPlanEnModal(doc);
+}
+
+function generarPlanPDF(){
+  const hoy = new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'long',year:'numeric'});
+  const periodo = document.getElementById('periodo-label').textContent;
+  const p = getPeriodo();
+  const ing = p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
+  const egr = Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
+  const neto = ing-egr;
+  const cob = egr>0?Math.round(ing/egr*100):0;
+  const fmt = v=>'$'+Math.abs(v).toLocaleString('es-CL');
+  const ingCats = p.movimientos.filter(m=>m.monto>0).reduce((acc,m)=>{acc[m.cat]=(acc[m.cat]||0)+m.monto;return acc;},{});
+  const egrCats = p.movimientos.filter(m=>m.monto<0).reduce((acc,m)=>{acc[m.cat]=(acc[m.cat]||0)+Math.abs(m.monto);return acc;},{});
+  const alumnos = p.alumnos||[];
+  const personalTotal = PERSONAL.reduce((s,pp)=>s+pp.n,0);
+
+  const css = `@media print{@page{margin:1.8cm;size:A4;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}.no-print{display:none;}}
+body{font-family:'Segoe UI',Calibri,sans-serif;font-size:10pt;margin:1.5cm;color:#1c1c1c;line-height:1.55;}
+.cover{text-align:center;padding:20pt 0 16pt;border-bottom:3px solid #2d7a4f;margin-bottom:16pt;}
+.cover h1{font-size:20pt;color:#1a4a2e;margin:0;}.cover .sub{font-size:12pt;color:#2d7a4f;font-weight:600;margin-top:4pt;}
+.cover .meta{font-size:9pt;color:#9ca3af;margin-top:10pt;}
+h2{font-size:11pt;color:#2d7a4f;border-left:4px solid #4caf78;padding-left:7pt;margin-top:16pt;margin-bottom:5pt;}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:8.5pt;}
+th{background:#1a4a2e;color:white;padding:4pt 7pt;text-align:left;}
+td{padding:3.5pt 7pt;border-bottom:1px solid #e5e7eb;}tr:nth-child(even) td{background:#f4f9f6;}
+.ok{color:#1a6e3e;font-weight:600;}.warn{color:#92400e;font-weight:600;}.danger{color:#991b1b;font-weight:600;}
+.resalto{background:#e8f5ee;padding:7pt 10pt;border-radius:4pt;margin:6pt 0;font-size:9.5pt;}
+hr{border:none;border-top:1px solid #e5e7eb;margin:12pt 0;}p{margin:3pt 0 8pt;font-size:9.5pt;}
+.footer{font-size:8pt;color:#9ca3af;text-align:center;margin-top:16pt;}
+.no-print{text-align:center;margin:10pt 0;}.btn-print{padding:7pt 18pt;background:#1a4a2e;color:white;border:none;border-radius:5pt;font-size:10pt;cursor:pointer;}`;
+
+  let rowsIng='';
+  Object.entries(ingCats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
+    rowsIng+='<tr><td>'+c+'</td><td>'+fmt(v)+'</td><td>'+Math.round(v/ing*100)+'%</td></tr>';
+  });
+  rowsIng+='<tr style="font-weight:bold;background:#e8f5ee;"><td>TOTAL</td><td>'+fmt(ing)+'</td><td>100%</td></tr>';
+
+  let rowsEgr='';
+  Object.entries(egrCats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
+    const t=c==='Personal'?'Fijo':['Mantención','Suministros','Servicios externos'].includes(c)?'Variable':'Otro';
+    rowsEgr+='<tr><td>'+c+'</td><td>'+fmt(v)+'</td><td>'+Math.round(v/egr*100)+'%</td><td>'+t+'</td></tr>';
+  });
+  rowsEgr+='<tr style="font-weight:bold;background:#fee2e2;"><td>TOTAL</td><td>'+fmt(egr)+'</td><td>100%</td><td>—</td></tr>';
+
+  let rowsRes='';
+  p.reservas.forEach(r=>{rowsRes+='<tr><td>'+r.fecha+'</td><td>'+r.espacio+'</td><td>'+r.quien+'</td><td>'+r.tipo+'</td><td>$'+r.monto.toLocaleString('es-CL')+'</td><td>'+r.est+'</td></tr>';});
+
+  let rowsAlm='';
+  if(alumnos.length>0){
+    alumnos.forEach(a=>{rowsAlm+='<tr><td>'+a.nombre+'</td><td>'+a.disciplina+'</td><td>$'+a.mensualidad.toLocaleString('es-CL')+'</td><td class="'+(a.pago==='ok'?'ok':a.pago==='alerta'?'warn':'danger')+'">'+a.pagoT+'</td><td>'+a.asistencia+'%</td></tr>';});
+  }
+
+  let rowsMant='';
+  p.mantencion.forEach(m=>{rowsMant+='<tr><td>'+m.area+'</td><td>'+m.tarea+'</td><td class="'+(m.prioT==='Urgente'?'danger':m.prioT==='Media'?'warn':'ok')+'">'+m.prioT+'</td><td>'+m.estT+'</td></tr>';});
+
+  let rowsPer='';
+  PERSONAL.forEach(pp=>{rowsPer+='<tr><td>'+pp.cargo+'</td><td>'+pp.n+'</td><td>'+pp.turno+'</td><td class="'+(pp.estado==='ok'?'ok':pp.estado==='peligro'?'danger':'warn')+'">'+pp.estT+'</td></tr>';});
+
+  const content = '<div class="no-print"><button class="btn-print" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button></div>'
+    +'<div class="cover"><h1>PLAN DE TRABAJO Y GESTIÓN</h1>'
+    +'<div class="sub">Complejo Deportivo Los Tilos — Renca</div>'
+    +'<div class="meta">Período: '+periodo+' · Generado el '+hoy+'</div></div>'
+    +'<div class="resalto">Reservas: <strong>'+p.reservas.length+'</strong> | Ingresos: <strong>'+fmt(ing)+'</strong> | Egresos: <strong>'+fmt(egr)+'</strong> | Resultado: <strong class="'+(neto>=0?'ok':'danger')+'">'+(neto>=0?'+':'-')+fmt(neto)+'</strong> | Cobertura: <strong class="'+(cob>=100?'ok':cob>=80?'warn':'danger')+'">'+cob+'%</strong></div>'
+    +'<h2>1. Ingresos por categoría</h2><table><tr><th>Categoría</th><th>Monto</th><th>%</th></tr>'+rowsIng+'</table>'
+    +'<h2>2. Egresos por categoría</h2><table><tr><th>Categoría</th><th>Monto</th><th>%</th><th>Tipo</th></tr>'+rowsEgr+'</table>'
+    +'<h2>3. Reservas ('+p.reservas.length+')</h2><table><tr><th>Fecha</th><th>Espacio</th><th>Solicitante</th><th>Tipo</th><th>Monto</th><th>Estado</th></tr>'+rowsRes+'</table>'
+    +(alumnos.length>0?'<h2>4. Escuelas Deportivas ('+alumnos.length+' alumnos)</h2><table><tr><th>Alumno</th><th>Disciplina</th><th>Mensualidad</th><th>Pago</th><th>Asistencia</th></tr>'+rowsAlm+'</table>':'')
+    +'<h2>5. Mantención</h2><table><tr><th>Área</th><th>Tarea</th><th>Prioridad</th><th>Estado</th></tr>'+rowsMant+'</table>'
+    +'<h2>6. Personal ('+personalTotal+' personas)</h2><table><tr><th>Cargo</th><th>N°</th><th>Turno</th><th>Estado</th></tr>'+rowsPer+'</table>'
+    +'<hr><div class="footer">Complejo Deportivo Los Tilos · '+periodo+' · '+hoy+'</div>';
+
+  const win = window.open('','_blank','width=900,height=700');
+  if(!win){alert('Habilita las ventanas emergentes en tu navegador para ver el PDF.');return;}
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Plan Los Tilos</title><style>'+css+'</style></head><body>'+content+'</body></html>');
+  win.document.close();
+  setTimeout(()=>win.print(),600);
+}
+
+
+
+function mostrarPlanEnModal(fullHTML){
+  const existing = document.getElementById('modal-plan-preview');
+  if(existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'modal-plan-preview';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;flex-direction:column;';
+  document.body.appendChild(overlay);
+
+  const toolbar = document.createElement('div');
+  toolbar.style.cssText = 'background:#1a4a2e;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;flex-shrink:0;';
+  overlay.appendChild(toolbar);
+
+  const title = document.createElement('span');
+  title.textContent = 'Plan de Trabajo — Complejo Deportivo Los Tilos';
+  title.style.cssText = 'color:#fff;font-weight:600;font-size:14px;';
+  toolbar.appendChild(title);
+
+  const btns = document.createElement('div');
+  btns.style.cssText = 'display:flex;gap:8px;';
+  toolbar.appendChild(btns);
+
+  const btnPrint = document.createElement('button');
+  btnPrint.textContent = 'Imprimir / PDF';
+  btnPrint.style.cssText = 'padding:6px 16px;background:#4caf78;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:13px;';
+  btnPrint.onclick = function(){
+    const f = document.getElementById('modal-plan-iframe');
+    if(f && f.contentWindow) f.contentWindow.print();
+  };
+  btns.appendChild(btnPrint);
+
+  const btnClose = document.createElement('button');
+  btnClose.textContent = 'Cerrar';
+  btnClose.style.cssText = 'padding:6px 14px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:5px;cursor:pointer;font-size:13px;';
+  btnClose.onclick = function(){ const m=document.getElementById('modal-plan-preview'); if(m) m.remove(); };
+  btns.appendChild(btnClose);
+
+  const iframe = document.createElement('iframe');
+  iframe.id = 'modal-plan-iframe';
+  iframe.style.cssText = 'flex:1;border:none;width:100%;background:#fff;';
+  overlay.appendChild(iframe);
+
+  try {
+    iframe.contentDocument.open();
+    iframe.contentDocument.write(fullHTML);
+    iframe.contentDocument.close();
+  } catch(e) {
+    iframe.srcdoc = fullHTML;
+  }
+}
+
+// ══════════════════════════════════════
+// FINANZAS — INGRESOS, EGRESOS, BALANCE
+// ══════════════════════════════════════
+let filtroMovActual = '';
+
+function showTabMov(id, btn){
+  document.querySelectorAll('.tab-mov').forEach(t=>{t.style.display='none';t.classList.remove('active');});
+  document.querySelectorAll('.card-body .tab-btn').forEach(t=>t.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el){ el.style.display='block'; el.classList.add('active'); }
+  if(btn) btn.classList.add('active');
+}
+
+function filtrarMovimientos(v){
+  filtroMovActual = v;
+  renderMovimientosCompleto(getPeriodo());
+}
+
+function renderMovimientos(p){
+  renderMovimientosCompleto(p);
+}
+
+function renderMovimientosCompleto(p){
+  const todos = filtroMovActual
+    ? p.movimientos.filter(m=>Object.values(m).join(' ').toLowerCase().includes(filtroMovActual.toLowerCase()))
+    : p.movimientos;
+
+  const ingresos = todos.filter(m=>m.monto>0);
+  const egresos  = todos.filter(m=>m.monto<0);
+  const totalIng = ingresos.reduce((a,b)=>a+b.monto,0);
+  const totalEgr = Math.abs(egresos.reduce((a,b)=>a+b.monto,0));
+  const neto     = totalIng - totalEgr;
+  const fmt = v => '$'+v.toLocaleString('es-CL');
+
+  // TAB TODOS
+  const tbTodos = document.getElementById('tbody-movimientos');
+  if(tbTodos) tbTodos.innerHTML = todos.map((m,i)=>{
+    const idx = p.movimientos.indexOf(m);
+    return `<tr>
+      <td class="mono text-sm">${m.fecha}</td>
+      <td>${m.concepto}</td>
+      <td><span class="st st-gris" style="font-size:10px;">${m.cat}</span></td>
+      <td><span class="st st-${m.tipo}">${m.est}</span></td>
+      <td class="mono fw-500 ${m.monto>0?'text-verde':'text-danger'}">${m.monto>0?'+':''}${fmt(m.monto)}</td>
+      <td><div class="acciones">
+        <button class="btn-edit" onclick="editarMovimiento(${idx})">✏ Editar</button>
+        <button class="btn-del" onclick="borrarMovimiento(${idx})">🗑 Borrar</button>
+      </div></td></tr>`;
+  }).join('');
+
+  // TAB SOLO INGRESOS
+  const tbIng = document.getElementById('tbody-solo-ingresos');
+  if(tbIng) tbIng.innerHTML = ingresos.map(m=>{
+    const idx = p.movimientos.indexOf(m);
+    return `<tr>
+      <td class="mono text-sm">${m.fecha}</td>
+      <td>${m.concepto}</td>
+      <td><span class="st st-gris" style="font-size:10px;">${m.cat}</span></td>
+      <td class="mono fw-500 text-verde">+${fmt(m.monto)}</td>
+      <td><div class="acciones">
+        <button class="btn-edit" onclick="editarMovimiento(${idx})">✏ Editar</button>
+        <button class="btn-del" onclick="borrarMovimiento(${idx})">🗑 Borrar</button>
+      </div></td></tr>`;
+  }).join('');
+  const tiv = document.getElementById('total-ingresos-val');
+  if(tiv) tiv.textContent = '+' + fmt(totalIng);
+
+  // TAB SOLO EGRESOS
+  const tbEgr = document.getElementById('tbody-solo-egresos');
+  if(tbEgr) tbEgr.innerHTML = egresos.map(m=>{
+    const idx = p.movimientos.indexOf(m);
+    return `<tr>
+      <td class="mono text-sm">${m.fecha}</td>
+      <td>${m.concepto}</td>
+      <td><span class="st st-gris" style="font-size:10px;">${m.cat}</span></td>
+      <td class="mono fw-500 text-danger">${fmt(m.monto)}</td>
+      <td><div class="acciones">
+        <button class="btn-edit" onclick="editarMovimiento(${idx})">✏ Editar</button>
+        <button class="btn-del" onclick="borrarMovimiento(${idx})">🗑 Borrar</button>
+      </div></td></tr>`;
+  }).join('');
+  const tev = document.getElementById('total-egresos-val');
+  if(tev) tev.textContent = '-' + fmt(totalEgr);
+
+  // TAB BALANCE
+  const cob = totalEgr > 0 ? Math.round((totalIng/totalEgr)*100) : 0;
+  const colorNeto = neto >= 0 ? 'var(--verde-m)' : 'var(--peligro)';
+  const bc = document.getElementById('balance-content');
+  if(bc) bc.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;">
+      <div style="background:var(--verde-xl);border-radius:8px;padding:14px;text-align:center;border-top:3px solid var(--verde-l);">
+        <div style="font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Total ingresos</div>
+        <div style="font-size:22px;font-weight:600;color:var(--verde-m);font-family:'DM Mono',monospace;">+${fmt(totalIng)}</div>
+        <div style="font-size:10px;color:var(--gris);margin-top:3px;">${ingresos.length} movimientos</div>
+      </div>
+      <div style="background:#fee2e2;border-radius:8px;padding:14px;text-align:center;border-top:3px solid #fca5a5;">
+        <div style="font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Total egresos</div>
+        <div style="font-size:22px;font-weight:600;color:var(--peligro);font-family:'DM Mono',monospace;">-${fmt(totalEgr)}</div>
+        <div style="font-size:10px;color:var(--gris);margin-top:3px;">${egresos.length} movimientos</div>
+      </div>
+      <div style="background:${neto>=0?'var(--verde-xl)':'#fee2e2'};border-radius:8px;padding:14px;text-align:center;border-top:3px solid ${neto>=0?'var(--verde-l)':'#fca5a5'};">
+        <div style="font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Resultado neto</div>
+        <div style="font-size:22px;font-weight:600;color:${colorNeto};font-family:'DM Mono',monospace;">${neto>=0?'+':''}${fmt(neto)}</div>
+        <div style="font-size:10px;color:var(--gris);margin-top:3px;">${neto>=0?'Superávit':'Déficit'}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Cobertura operacional</span><span class="mono fw-500">${cob}%</span></div>
+      <div class="prog-bg" style="height:12px;">
+        <div class="prog-fill" style="width:${Math.min(cob,100)}%;background:${cob>=100?'var(--verde-l)':cob>=80?'var(--alerta)':'var(--peligro)'};height:12px;"></div>
+      </div>
+      <div style="font-size:10px;color:var(--gris);margin-top:4px;">Meta: 100% · ${cob>=100?'✓ Alcanzada':cob>=80?'⚠ En progreso':'✗ Requiere acción'}</div>
+    </div>
+    <div style="font-size:12px;font-weight:500;margin-bottom:10px;">Composición de egresos por categoría</div>
+    ${Object.entries(egresos.reduce((acc,m)=>{acc[m.cat]=(acc[m.cat]||0)+Math.abs(m.monto);return acc;},{}))
+      .sort((a,b)=>b[1]-a[1])
+      .map(([cat,val])=>{
+        const pct=totalEgr>0?Math.round(val/totalEgr*100):0;
+        return `<div class="fin-row">
+          <span class="fin-label">${cat}</span>
+          <div class="fin-bg"><div class="fin-fill" style="width:${pct}%;background:var(--peligro);opacity:.7;"></div></div>
+          <span class="fin-val text-danger">-${fmt(val)}</span>
+        </div>`;
+      }).join('')}`;
+
+  // DESGLOSE COSTOS
+  renderDesgloseCostos(p);
+}
+
+function renderDesgloseCostos(p){
+  const c = document.getElementById('costos-desglose');
+  if(!c) return;
+  const egresos = p.movimientos.filter(m=>m.monto<0);
+  const totalEgr = Math.abs(egresos.reduce((a,b)=>a+b.monto,0));
+  const fmt = v => '$'+v.toLocaleString('es-CL');
+  
+  // Costos fijos vs variables
+  const fijosCats = ['Personal'];
+  const varCats   = ['Mantención','Suministros','Servicios externos'];
+  const fijos = egresos.filter(m=>fijosCats.includes(m.cat));
+  const vars  = egresos.filter(m=>varCats.includes(m.cat));
+  const otros = egresos.filter(m=>!fijosCats.includes(m.cat)&&!varCats.includes(m.cat));
+  const totalFijos = Math.abs(fijos.reduce((a,b)=>a+b.monto,0));
+  const totalVars  = Math.abs(vars.reduce((a,b)=>a+b.monto,0));
+  const totalOtros = Math.abs(otros.reduce((a,b)=>a+b.monto,0));
+
+  c.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;">
+      <div style="background:#fff5f5;border-radius:8px;padding:14px;border-left:3px solid #f87171;">
+        <div style="font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Costos fijos</div>
+        <div style="font-size:20px;font-weight:600;color:var(--peligro);font-family:'DM Mono',monospace;">${fmt(totalFijos)}</div>
+        <div style="font-size:10px;color:var(--gris);margin-top:3px;">Nómina y contratos permanentes</div>
+      </div>
+      <div style="background:#fffbeb;border-radius:8px;padding:14px;border-left:3px solid #fcd34d;">
+        <div style="font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Costos variables</div>
+        <div style="font-size:20px;font-weight:600;color:var(--alerta);font-family:'DM Mono',monospace;">${fmt(totalVars)}</div>
+        <div style="font-size:10px;color:var(--gris);margin-top:3px;">Mantención, suministros, servicios</div>
+      </div>
+      <div style="background:var(--gris-xl);border-radius:8px;padding:14px;border-left:3px solid var(--gris-l);">
+        <div style="font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Otros egresos</div>
+        <div style="font-size:20px;font-weight:600;color:var(--gris);font-family:'DM Mono',monospace;">${fmt(totalOtros)}</div>
+        <div style="font-size:10px;color:var(--gris);margin-top:3px;">Gastos no categorizados</div>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:500;margin-bottom:10px;">Detalle por categoría de costo</div>
+    ${Object.entries(egresos.reduce((acc,m)=>{acc[m.cat]=(acc[m.cat]||0)+Math.abs(m.monto);return acc;},{}))
+      .sort((a,b)=>b[1]-a[1])
+      .map(([cat,val])=>{
+        const pct = totalEgr>0?Math.round(val/totalEgr*100):0;
+        const esFijo = fijosCats.includes(cat);
+        const esVar  = varCats.includes(cat);
+        const color  = esFijo?'#f87171':esVar?'#fcd34d':'var(--gris-l)';
+        const textColor = esFijo?'var(--peligro)':esVar?'var(--alerta)':'var(--gris)';
+        const tag   = esFijo?'Fijo':esVar?'Variable':'Otro';
+        return `<div class="fin-row" style="align-items:center;">
+          <span class="fin-label">${cat} <span class="st" style="background:${color}20;color:${textColor};font-size:9px;">${tag}</span></span>
+          <div class="fin-bg"><div class="fin-fill" style="width:${pct}%;background:${color};"></div></div>
+          <span class="fin-val" style="color:${textColor};">${fmt(val)} <span style="font-size:10px;color:var(--gris);">(${pct}%)</span></span>
+        </div>`;
+      }).join('')}
+    <div style="margin-top:12px;padding:10px 14px;background:var(--gris-xl);border-radius:7px;display:flex;justify-content:space-between;font-size:12px;font-weight:600;">
+      <span>Total egresos del período</span>
+      <span class="mono text-danger">-${fmt(totalEgr)}</span>
+    </div>`;
+}
+
+// ══════════════════════════════════════
+// MÓDULO DE HORARIOS EJECUTIVO
+// ══════════════════════════════════════
+
+// Datos de slots (se nutren de las reservas del DATA + slots manuales)
+let SLOTS_MANUALES = [];
+
+function initHorario(){
+  const hoy = new Date();
+  const lunes = new Date(hoy);
+  lunes.setDate(hoy.getDate() - ((hoy.getDay()+6)%7));
+  const domingo = new Date(lunes);
+  domingo.setDate(lunes.getDate() + 6);
+  const fmt = d => d.toISOString().split('T')[0];
+  const dsd = document.getElementById('hor-desde');
+  const hst = document.getElementById('hor-hasta');
+  if(dsd) dsd.value = fmt(lunes);
+  if(hst) hst.value = fmt(domingo);
+  renderHorario();
+}
+
+function setHorSemana(tipo){
+  const hoy = new Date();
+  let d, h;
+  if(tipo==='esta'){
+    d = new Date(hoy); d.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
+    h = new Date(d);   h.setDate(d.getDate()+6);
+  } else if(tipo==='prox'){
+    d = new Date(hoy); d.setDate(hoy.getDate()-((hoy.getDay()+6)%7)+7);
+    h = new Date(d);   h.setDate(d.getDate()+6);
+  } else if(tipo==='mes'){
+    d = new Date(hoy.getFullYear(),hoy.getMonth(),1);
+    h = new Date(hoy.getFullYear(),hoy.getMonth()+1,0);
+  }
+  const fmt = x => x.toISOString().split('T')[0];
+  document.getElementById('hor-desde').value = fmt(d);
+  document.getElementById('hor-hasta').value = fmt(h);
+  renderHorario();
+}
+
+function getSlotsDelPeriodo(espacio, desde, hasta){
+  const p = getPeriodo();
+  // Combinar reservas del periodo con slots manuales
+  const reservas = (p.reservas||[]).filter(r=>{
+    if(espacio !== 'Todos' && !r.espacio.includes(espacio.replace(' (Fútbol 11)',''))) return false;
+    // Convertir fecha dd/mm a Date para comparar
+    const parts = r.fecha.split('/');
+    if(parts.length < 2) return true;
+    const year = parts[2] || new Date().getFullYear();
+    const fechaR = new Date(year, parseInt(parts[1])-1, parseInt(parts[0]));
+    return fechaR >= desde && fechaR <= hasta;
+  }).map(r => ({
+    id: 'res_'+Math.random().toString(36).substr(2,6),
+    fecha: r.fecha,
+    horario: r.horario,
+    espacio: r.espacio,
+    quien: r.quien,
+    tipo: r.tipo,
+    estado: r.est,
+    estadoCls: r.estado,
+    monto: r.monto,
+    source: 'reserva',
+    refIdx: (p.reservas||[]).indexOf(r)
+  }));
+
+  const manuales = SLOTS_MANUALES.filter(s=>{
+    if(espacio !== 'Todos' && !s.espacio.includes(espacio)) return false;
+    const parts = s.fecha.split('/');
+    if(parts.length < 2) return true;
+    const year = parts[2] || new Date().getFullYear();
+    const fechaS = new Date(year, parseInt(parts[1])-1, parseInt(parts[0]));
+    return fechaS >= desde && fechaS <= hasta;
+  });
+
+  return [...reservas, ...manuales].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+}
+
+function renderHorario(){
+  const espInput = document.getElementById('hor-espacio');
+  const dsdInput = document.getElementById('hor-desde');
+  const hstInput = document.getElementById('hor-hasta');
+  if(!espInput||!dsdInput||!hstInput) return;
+
+  const espacio = espInput.value;
+  const desde   = new Date(dsdInput.value);
+  const hasta   = new Date(hstInput.value);
+  if(isNaN(desde)||isNaN(hasta)) return;
+
+  // Formatear badge
+  const fmtD = d => d.toLocaleDateString('es-CL',{day:'2-digit',month:'short'});
+  const badge = document.getElementById('hor-periodo-badge');
+  if(badge) badge.textContent = fmtD(desde)+' – '+fmtD(hasta);
+  const titulo = document.getElementById('hor-titulo');
+  if(titulo) titulo.textContent = espacio + ' — ' + fmtD(desde) + ' al ' + fmtD(hasta);
+
+  // Calcular días en rango
+  const dias = [];
+  const cur = new Date(desde);
+  while(cur <= hasta) { dias.push(new Date(cur)); cur.setDate(cur.getDate()+1); }
+
+  // Obtener slots del período
+  const slots = getSlotsDelPeriodo(espacio, desde, hasta);
+
+  // RESUMEN EJECUTIVO
+  const totalSlots = slots.length;
+  const confirmados = slots.filter(s=>s.estadoCls==='ok').length;
+  const ingresos = slots.filter(s=>s.monto>0).reduce((a,b)=>a+b.monto,0);
+  const ocupPct = dias.length > 0 ? Math.round((confirmados / (dias.length * 14)) * 100) : 0;
+  const res = document.getElementById('hor-resumen');
+  if(res) res.innerHTML = [
+    {l:'Días en período',v:dias.length,sub:'seleccionados',c:''},
+    {l:'Slots reservados',v:confirmados,sub:'confirmados',c:'info'},
+    {l:'Ocupación estimada',v:ocupPct+'%',sub:'del período',c:ocupPct>=60?'':'alerta'},
+    {l:'Ingresos del período',v:'$'+(ingresos/1000).toFixed(0)+'K',sub:'CLP',c:''},
+  ].map(k=>`<div class="kpi-card ${k.c}" style="padding:12px 14px;">
+    <div class="kpi-label">${k.l}</div>
+    <div class="kpi-value" style="font-size:20px;">${k.v}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>`).join('');
+
+  // GRILLA (máximo 14 días para no sobrecargar)
+  const diasGrid = dias.slice(0,14);
+  const HORAS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'];
+  const diaNombres = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+  // Construir mapa de slots por fecha+hora
+  const slotMap = {};
+  slots.forEach(s=>{
+    const horaInicio = s.horario ? s.horario.split('–')[0].trim() : '08:00';
+    const key = s.fecha+'_'+horaInicio;
+    slotMap[key] = s;
+  });
+
+  const cols = diasGrid.length + 1;
+  let gridHTML = `<div style="display:grid;grid-template-columns:56px repeat(${diasGrid.length},1fr);gap:2px;min-width:${300 + diasGrid.length*80}px;">`;
+
+  // Encabezados días
+  gridHTML += '<div style="padding:4px;"></div>';
+  diasGrid.forEach(d=>{
+    const esHoy = d.toDateString()===new Date().toDateString();
+    gridHTML += `<div style="padding:5px 3px;text-align:center;font-size:10px;font-weight:500;
+      color:${esHoy?'var(--verde-m)':'var(--gris)'};
+      background:${esHoy?'var(--verde-xl)':'var(--gris-xl)'};border-radius:3px;">
+      ${diaNombres[d.getDay()]}<br><span style="font-size:11px;font-weight:600;">${d.getDate()}</span>
+    </div>`;
+  });
+
+  // Filas por hora
+  HORAS.forEach(hora=>{
+    gridHTML += `<div style="padding:4px 3px;text-align:right;font-size:9px;color:var(--gris);font-family:'DM Mono',monospace;line-height:30px;">${hora}</div>`;
+    diasGrid.forEach(d=>{
+      const dd = String(d.getDate()).padStart(2,'0');
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const fechaStr = dd+'/'+mm;
+      const key = fechaStr+'_'+hora;
+      const slot = slotMap[key];
+      if(slot){
+        const bg = slot.estadoCls==='ok'?'#dbeafe':slot.estadoCls==='alerta'?'#fef3c7':'#fee2e2';
+        const border = slot.estadoCls==='ok'?'#93c5fd':slot.estadoCls==='alerta'?'#fcd34d':'#fca5a5';
+        const idxSlot = SLOTS_MANUALES.indexOf(slot);
+        gridHTML += `<div style="padding:3px;border-radius:3px;background:${bg};border:1px solid ${border};
+          font-size:9px;line-height:1.3;cursor:pointer;min-height:30px;overflow:hidden;"
+          onclick="editarSlotHorario('${key}','${slot.source||'manual'}',${slot.refIdx!=null?slot.refIdx:-1},${idxSlot})"
+          title="${slot.quien} · ${slot.tipo}">
+          <div style="font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${slot.quien||slot.tipo}</div>
+          <div style="color:#666;">${slot.tipo}</div>
+        </div>`;
+      } else {
+        gridHTML += `<div style="border-radius:3px;background:var(--verde-xl);
+          border:1px solid transparent;min-height:30px;cursor:pointer;font-size:9px;
+          display:flex;align-items:center;justify-content:center;color:var(--verde-m);opacity:.7;"
+          onclick="window.lastClickX=event.pageX;window.lastClickY=event.pageY;abrirSlotOpciones('${fechaStr}','${hora}')"
+          onmouseover="this.style.background='var(--verde-l)';this.style.color='#fff';this.style.opacity='1';"
+          onmouseout="this.style.background='var(--verde-xl)';this.style.color='var(--verde-m)';this.style.opacity='.7';">
+          +
+        </div>`;
+      }
+    });
+  });
+  gridHTML += '</div>';
+
+  const container = document.getElementById('hor-grid-container');
+  if(container) container.innerHTML = gridHTML;
+
+  // LISTA DETALLE
+  renderTablaSlots(slots, '');
+}
+
+function renderTablaSlots(slots, filtro){
+  const lista = filtro ? slots.filter(s=>
+    JSON.stringify(s).toLowerCase().includes(filtro.toLowerCase())
+  ) : slots;
+  const tb = document.getElementById('tbody-slots');
+  if(!tb) return;
+  tb.innerHTML = lista.length ? lista.map((s,i)=>`
+    <tr>
+      <td class="mono text-sm">${s.fecha}</td>
+      <td class="mono text-sm">${s.horario||'—'}</td>
+      <td>${s.espacio}</td>
+      <td>${s.quien||'—'}</td>
+      <td><span class="st st-gris" style="font-size:10px;">${s.tipo||'—'}</span></td>
+      <td><span class="st st-${s.estadoCls||'gris'}">${s.estado||'—'}</span></td>
+      <td class="mono fw-500 text-verde">${s.monto>0?'$'+s.monto.toLocaleString('es-CL'):'—'}</td>
+      <td><div class="acciones">
+        <button class="btn-edit" onclick="editarSlotLista(${s.source==='reserva'?s.refIdx:-1},${SLOTS_MANUALES.indexOf(s)})">✏ Editar</button>
+        <button class="btn-del"  onclick="borrarSlotLista(${s.source==='reserva'?s.refIdx:-1},${SLOTS_MANUALES.indexOf(s)})">🗑 Borrar</button>
+      </div></td>
+    </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--gris);padding:24px;">No hay slots en el período seleccionado. Haz clic en un slot libre de la grilla para agregar uno.</td></tr>';
+}
+
+function filtrarSlots(v){
+  const espacio = document.getElementById('hor-espacio')?.value||'Cancha 1';
+  const desde = new Date(document.getElementById('hor-desde')?.value||'');
+  const hasta = new Date(document.getElementById('hor-hasta')?.value||'');
+  const slots = getSlotsDelPeriodo(espacio, desde, hasta);
+  renderTablaSlots(slots, v);
+}
+
+function abrirSlotRapido(fecha, hora){
+  // Pre-rellenar el modal de reserva con fecha y hora
+  const espacio = document.getElementById('hor-espacio')?.value||'Cancha 1';
+  const parts = fecha.split('/');
+  const year = new Date().getFullYear();
+  const isoFecha = year+'-'+parts[1]+'-'+parts[0];
+  const resFecha = document.getElementById('res-fecha');
+  const resHora  = document.getElementById('res-hora');
+  const resEsp   = document.getElementById('res-espacio');
+  if(resFecha) resFecha.value = isoFecha;
+  if(resHora)  resHora.value  = hora;
+  if(resEsp)   resEsp.value   = espacio.includes('Cancha 1')?'Cancha 1 (Fútbol 11)':espacio.includes('Cancha 2')?'Cancha 2 (Fútbol 11)':espacio;
+  abrirModal('modal-reserva');
+}
+
+function editarSlotHorario(key, source, refIdx, manualIdx){
+  if(source==='reserva' && refIdx>=0){
+    editarReserva(refIdx);
+  } else if(manualIdx>=0){
+    editarSlotManual(manualIdx);
+  }
+}
+
+function editarSlotLista(refIdx, manualIdx){
+  if(refIdx>=0) editarReserva(refIdx);
+  else if(manualIdx>=0) editarSlotManual(manualIdx);
+}
+
+function borrarSlotLista(refIdx, manualIdx){
+  if(refIdx>=0){
+    borrarReserva(refIdx);
+  } else if(manualIdx>=0){
+    confirmarBorrar('este slot', ()=>{
+      SLOTS_MANUALES.splice(manualIdx,1);
+      renderHorario();
+      guardarDatos();
+    });
+  }
+}
+
+function editarSlotManual(idx){
+  const s = SLOTS_MANUALES[idx];
+  abrirModalEdicion('Editar slot de horario',[
+    {id:'esf',label:'Fecha (dd/mm)',type:'text',val:s.fecha},
+    {id:'esh',label:'Horario',type:'text',val:s.horario},
+    {id:'ese',label:'Espacio',type:'select',val:s.espacio,opts:['Cancha 1','Cancha 2','Pista','Quincho']},
+    {id:'esq',label:'Solicitante / Descripción',type:'text',val:s.quien},
+    {id:'est2',label:'Tipo',type:'select',val:s.tipo,opts:['Entrenamiento','Partido amistoso','Torneo','Corporativo','Escuela deportiva','Mantención','Bloqueado']},
+    {id:'esc',label:'Estado',type:'select',val:s.estado,opts:['Confirmado','Reservado','Pendiente','Mantención','Cancelado']},
+    {id:'esm',label:'Monto (CLP)',type:'number',val:s.monto},
+  ], ()=>{
+    s.fecha    = document.getElementById('esf').value;
+    s.horario  = document.getElementById('esh').value;
+    s.espacio  = document.getElementById('ese').value;
+    s.quien    = document.getElementById('esq').value;
+    s.tipo     = document.getElementById('est2').value;
+    s.estado   = document.getElementById('esc').value;
+    s.estadoCls= s.estado==='Confirmado'||s.estado==='Reservado'?'ok':s.estado==='Mantención'?'alerta':'peligro';
+    s.monto    = parseInt(document.getElementById('esm').value)||0;
+    renderHorario(); guardarDatos();
+  });
+}
+
+// ── MODAL BLOQUEO RÁPIDO ──
+function abrirBloqueoRapido(fecha, hora, espacio){
+  abrirModalEdicion('Bloquear / Agregar evento en horario',[
+    {id:'bfecha',label:'Fecha (dd/mm)',type:'text',val:fecha},
+    {id:'bhora',label:'Horario (ej: 10:00–12:00)',type:'text',val:hora+'–'+(parseInt(hora)+1).toString().padStart(2,'0')+':00'},
+    {id:'besp',label:'Espacio',type:'select',val:espacio,opts:['Cancha 1','Cancha 2','Pista','Quincho']},
+    {id:'bquien',label:'Solicitante / Descripción',type:'text',val:''},
+    {id:'btipo',label:'Tipo',type:'select',val:'Mantención',opts:['Entrenamiento','Partido amistoso','Torneo','Corporativo','Escuela deportiva','Mantención','Bloqueado','Reservado']},
+    {id:'best',label:'Estado',type:'select',val:'Mantención',opts:['Confirmado','Reservado','Mantención','Bloqueado','Cancelado']},
+    {id:'bmonto',label:'Monto CLP (0 si no aplica)',type:'number',val:'0'},
+  ], ()=>{
+    const est = document.getElementById('best').value;
+    agregarSlotManual({
+      fecha:    document.getElementById('bfecha').value,
+      horario:  document.getElementById('bhora').value,
+      espacio:  document.getElementById('besp').value,
+      quien:    document.getElementById('bquien').value,
+      tipo:     document.getElementById('btipo').value,
+      estado:   est,
+      estadoCls: est==='Confirmado'||est==='Reservado'?'ok':est==='Mantención'||est==='Bloqueado'?'alerta':'peligro',
+      monto:    parseInt(document.getElementById('bmonto').value)||0,
+    });
+  });
+}
+
+// ── BOTÓN DERECHO EN SLOT LIBRE → Abrir bloqueo ──
+// (Reemplazamos el click simple por menú de opciones)
+function abrirSlotOpciones(fecha, hora){
+  const espacio = document.getElementById('hor-espacio')?.value||'Cancha 1';
+  const parts = fecha.split('/');
+  const year = new Date().getFullYear();
+  const isoFecha = year+'-'+parts[1]+'-'+parts[0];
+  // Mostrar mini menú inline
+  const existingMenu = document.getElementById('slot-menu');
+  if(existingMenu) existingMenu.remove();
+  const menu = document.createElement('div');
+  menu.id = 'slot-menu';
+  menu.style.cssText = 'position:fixed;z-index:300;background:#fff;border:1px solid var(--gris-l);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;min-width:180px;';
+  menu.innerHTML = `
+    <div style="font-size:10px;color:var(--gris);padding:4px 8px 6px;border-bottom:1px solid var(--gris-l);font-weight:500;">${fecha} · ${hora} · ${espacio}</div>
+    <button onclick="abrirSlotRapidoConEsp('${fecha}','${hora}','${espacio}');document.getElementById('slot-menu').remove();"
+      style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;background:transparent;cursor:pointer;font-size:12px;border-radius:4px;color:var(--verde-m);">
+      📅 Nueva reserva aquí
+    </button>
+    <button onclick="abrirBloqueoRapido('${fecha}','${hora}','${espacio}');document.getElementById('slot-menu').remove();"
+      style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;background:transparent;cursor:pointer;font-size:12px;border-radius:4px;color:var(--alerta);">
+      🔒 Bloquear / Mantención
+    </button>
+    <button onclick="document.getElementById('slot-menu').remove();"
+      style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;background:transparent;cursor:pointer;font-size:12px;border-radius:4px;color:var(--gris);">
+      ✕ Cancelar
+    </button>`;
+  // Posicionar cerca del cursor — usar click event
+  menu.style.top = (window.lastClickY||200)+'px';
+  menu.style.left = (window.lastClickX||200)+'px';
+  document.body.appendChild(menu);
+  // Cerrar al hacer click fuera
+  setTimeout(()=>document.addEventListener('click',function closeMenu(){
+    const m=document.getElementById('slot-menu'); if(m) m.remove();
+    document.removeEventListener('click',closeMenu);
+  }),100);
+}
+
+function abrirSlotRapidoConEsp(fecha, hora, espacio){
+  const parts = fecha.split('/');
+  const year = new Date().getFullYear();
+  const isoFecha = year+'-'+parts[1]+'-'+parts[0];
+  const resFecha = document.getElementById('res-fecha');
+  const resHora  = document.getElementById('res-hora');
+  const resEsp   = document.getElementById('res-espacio');
+  if(resFecha) resFecha.value = isoFecha;
+  if(resHora)  resHora.value  = hora;
+  if(resEsp)   resEsp.value   = espacio.includes('Cancha 1')?'Cancha 1 (Fútbol 11)':espacio.includes('Cancha 2')?'Cancha 2 (Fútbol 11)':espacio;
+  abrirModal('modal-reserva');
+}
+
+// ─── INIT ───
+document.getElementById('fecha-desde').value=new Date(HOY.getFullYear(),HOY.getMonth(),1).toISOString().split('T')[0];
+document.getElementById('fecha-hasta').value=new Date(HOY.getFullYear(),HOY.getMonth()+1,0).toISOString().split('T')[0];
+aplicarFiltro();
+renderChartAccesos();
+renderPlanPreventivo();
+renderGraficoComparativo();
+</script>
+<div id="puerta" style="position:fixed;inset:0;z-index:99999;background:#17664a;color:#fff;display:grid;place-content:center;gap:12px;padding:20px;text-align:center">
+<b>Panel de administración</b><span id="pmsg">Comprobando acceso...</span><a href="index.html" style="color:#fff">Ingresar en la página de reservas</a></div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+// MISMA CONFIGURACIÓN QUE index.html
+const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
+const puerta=document.getElementById('puerta'),txt=document.getElementById('pmsg');
+const K=['tilos_data','tilos_slots'];
+const local=()=>Object.fromEntries(K.map(k=>[k,localStorage.getItem(k)||'']));
+if(!firebaseConfig.apiKey){txt.textContent='Falta la configuración de Firebase.';throw 0}
+const app=initializeApp(firebaseConfig),db=getFirestore(app),ref=doc(db,'panel','estado');
+onAuthStateChanged(getAuth(app),async u=>{
+ try{
+  if(!u||!(await getDoc(doc(db,'admins',u.uid))).exists()){puerta.style.display='grid';txt.textContent='Acceso solo para administradores.';return}
+  let listo=false;
+  onSnapshot(ref,s=>{
+   if(s.metadata.hasPendingWrites)return;
+   const n=s.data(),a=local();
+   if(n&&K.some(k=>n[k]!==a[k])){K.forEach(k=>n[k]?localStorage.setItem(k,n[k]):localStorage.removeItem(k));location.reload();return}
+   if(listo)return;
+   listo=true;puerta.style.display='none';
+   let previo=JSON.stringify(n?a:{});
+   setInterval(()=>{const x=local(),j=JSON.stringify(x);if(j!==previo){previo=j;setDoc(ref,x).catch(e=>{previo='';alert('No se sincronizó: '+e.code)})}},2000);
+  },e=>txt.textContent='Error: '+e.code);
+ }catch(e){txt.textContent='Error: '+e.code}
+});
+</script>
+</body>
+</html>
