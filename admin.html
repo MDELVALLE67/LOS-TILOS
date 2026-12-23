@@ -875,7 +875,7 @@ function aplicarFiltro(){
   const desde=document.getElementById('fecha-desde').value;
   const hasta=document.getElementById('fecha-hasta').value;
   if(!desde||!hasta)return;
-  const d=new Date(desde),h=new Date(hasta);
+  const d=new Date(desde+'T12:00'),h=new Date(hasta+'T12:00');
   const mesD=desde.substring(0,7);
   const mesH=hasta.substring(0,7);
   periodoActual=mesD;
@@ -2548,11 +2548,12 @@ function limpiar(){
   const o=res.find(x=>x.fecha===hoy&&x.hora===h&&x.canchaNombre.toLowerCase().startsWith(t));
   m.querySelector('.st').textContent=o?'RESERVADO':'LIBRE';
   m.querySelector('.st').className='st st-ok';
+  m.style.background='#fff';m.style.borderColor='#cfdad4';m.querySelector('.mapa-slot-title').style.color='inherit';
   const sub=m.querySelector('.mapa-slot-sub');if(sub)sub.textContent=o?o.nombre:'';
  });
 }
 function conectar(){
- for(const id of ['accesos','personal']){const p=document.getElementById('panel-'+id);if(p)p.innerHTML='<p style="padding:24px">Sin registros reales todavía.</p>'}
+ for(const id of ['accesos','personal']){const p=document.getElementById('panel-'+id);if(p){for(const h of p.children)h.style.display='none';p.insertAdjacentHTML('beforeend','<p style="padding:24px">Sin registros reales todavía.</p>')}}
  document.querySelectorAll('#panel-resumen div,#panel-mantencion div').forEach(e=>{if(/^\s*(✓ Sistema operativo|⚠ 2 tareas)/.test(e.textContent)&&!e.querySelector('.kpi-card,.card'))e.style.display='none'});
  const d=new Date(),f=x=>x.toLocaleDateString('sv');
  document.getElementById('fecha-desde').value=f(new Date(d.getFullYear(),d.getMonth(),1));
