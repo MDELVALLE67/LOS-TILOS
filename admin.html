@@ -352,7 +352,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--arena);color:var(--carbon
   <div class="card mt-16">
     <div class="card-header">
       <span class="card-title">Comparativo de ingresos vs gastos — últimos 3 meses</span>
-      <span class="text-sm text-gris">Jun · Jul · Ago 2025</span>
+      <span class="text-sm text-gris"></span>
     </div>
     <div class="card-body" id="grafico-comparativo" style="min-height:160px;"></div>
   </div>
@@ -912,7 +912,7 @@ function actualizarKPICards(p){
   const ingresos=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
   const gastos=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
   const cob=(gastos?Math.round(ingresos/gastos*100):0);
-  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':v>=1000?'$'+(v/1000).toFixed(0)+'K':'$'+v;
+  const fmt=v=>('$'+Number(v||0).toLocaleString('es-CL'));
   const s=id=>document.getElementById(id);
   if(s('kr-reservas'))s('kr-reservas').textContent=p.reservas.length;
   if(s('kr-ingresos'))s('kr-ingresos').textContent=fmt(ingresos);
@@ -1033,7 +1033,7 @@ function renderKPIs(p){
 function renderResumenEjecutivo(p){
   const ing=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
   const gas=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
-  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const fmt=v=>('$'+Number(v||0).toLocaleString('es-CL'));
   const periodo=document.getElementById('periodo-label').textContent;
   const periodoAnteriorKey = periodoActual === '2025-08' ? '2025-07' : periodoActual === '2025-07' ? '2025-06' : null;
   const pAnt = periodoAnteriorKey ? DATA[periodoAnteriorKey] : null;
@@ -1202,7 +1202,7 @@ function exportarWord(){
   const periodo=document.getElementById('periodo-label').textContent;
   const ing=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
   const gas=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
-  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const fmt=v=>('$'+Number(v||0).toLocaleString('es-CL'));
   const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Calibri,sans-serif;font-size:11pt;margin:2cm;}h1{font-size:16pt;color:#1a4a2e;}h2{font-size:13pt;color:#2d7a4f;margin-top:18pt;}table{border-collapse:collapse;width:100%;margin-bottom:12pt;}th{background:#1a4a2e;color:white;padding:5pt 8pt;font-size:9pt;text-align:left;}td{padding:4pt 8pt;border-bottom:1px solid #ddd;font-size:9pt;}tr:nth-child(even) td{background:#f4f9f6;}</style></head><body>
 <h1>Complejo Deportivo Los Tilos — Renca</h1>
 <p><strong>Informe de gestión · Período:</strong> ${periodo}<br><strong>Generado:</strong> ${new Date().toLocaleDateString('es-CL')}</p>
@@ -1261,7 +1261,7 @@ function renderGraficoComparativo(){
     return Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
   });
   const maxVal=Math.max(...ing,...gas);
-  const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const fmt=v=>('$'+Number(v||0).toLocaleString('es-CL'));
   const c=document.getElementById('grafico-comparativo');
   if(!c) return;
   c.innerHTML=`
@@ -1481,7 +1481,7 @@ function renderEscuelas(p){
   const ingEsc = alumnos.filter(a=>a.pago==='ok').reduce((s,a)=>s+a.mensualidad,0);
   const pend = alumnos.filter(a=>a.pago!=='ok').length;
   const asistProm = total ? Math.round(alumnos.reduce((s,a)=>s+a.asistencia,0)/total) : 0;
-  const fmt = v => v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K';
+  const fmt = v=>('$'+Number(v||0).toLocaleString('es-CL'));
   const s = id => document.getElementById(id);
   if(s('esc-total')) s('esc-total').textContent = total;
   if(s('esc-ingresos')) s('esc-ingresos').textContent = fmt(ingEsc);
@@ -1533,7 +1533,7 @@ function renderDisciplinas(alumnos){
     </div>`).join('')
   + `<div style="margin-top:14px;padding:12px;background:var(--verde-xl);border-radius:7px;">
     <div style="font-size:11px;font-weight:500;color:var(--verde);margin-bottom:6px;">Recaudación por disciplina</div>
-    ${Object.entries(disc).map(([d,n])=>`<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>${d}</span><span class="mono">$${((alumnos.filter(a=>a.disciplina===d&&a.pago==='ok').reduce((s,a)=>s+a.mensualidad,0))/1000).toFixed(0)}K</span></div>`).join('')}
+    ${Object.entries(disc).map(([d,n])=>`<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>${d}</span><span class="mono">$${alumnos.filter(a=>a.disciplina===d&&a.pago==='ok').reduce((s,a)=>s+a.mensualidad,0).toLocaleString('es-CL')}</span></div>`).join('')}
   </div>`;
 }
 
@@ -2231,8 +2231,8 @@ function renderHorario(){
   if(!espInput||!dsdInput||!hstInput) return;
 
   const espacio = espInput.value;
-  const desde   = new Date(dsdInput.value);
-  const hasta   = new Date(hstInput.value);
+  const desde   = new Date(dsdInput.value+'T00:00');
+  const hasta   = new Date(hstInput.value+'T23:59');
   if(isNaN(desde)||isNaN(hasta)) return;
 
   // Formatear badge
@@ -2260,7 +2260,7 @@ function renderHorario(){
     {l:'Días en período',v:dias.length,sub:'seleccionados',c:''},
     {l:'Slots reservados',v:confirmados,sub:'confirmados',c:'info'},
     {l:'Ocupación estimada',v:ocupPct+'%',sub:'del período',c:ocupPct>=60?'':'alerta'},
-    {l:'Ingresos del período',v:'$'+(ingresos/1000).toFixed(0)+'K',sub:'CLP',c:''},
+    {l:'Ingresos del período',v:('$'+Number(ingresos||0).toLocaleString('es-CL')),sub:'CLP',c:''},
   ].map(k=>`<div class="kpi-card ${k.c}" style="padding:12px 14px;">
     <div class="kpi-label">${k.l}</div>
     <div class="kpi-value" style="font-size:20px;">${k.v}</div>
@@ -2537,7 +2537,9 @@ function mezclar(){
   if(ok)mes(x.fecha).movimientos.push({online:true,fecha:dm(x.fecha),concepto:'Reserva '+c+' — '+q,cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:x.precio});
  }
  for(const g of gas)mes(g.fecha).movimientos.push({online:true,fecha:dm(g.fecha),concepto:limpio(g.detalle),cat:'Gastos',tipo:'alerta',est:'Egreso',monto:-g.monto});
- renderTodo();limpiar();
+ renderTodo();
+ document.getElementById('hor-desde').value?renderHorario():initHorario();
+ limpiar();
 }
 function limpiar(){
  document.querySelectorAll('.kpi-value:not([id]),#acc-ingresos,#acc-promedio,#acc-incidencias').forEach(e=>e.textContent='—');
@@ -2553,6 +2555,10 @@ function limpiar(){
  });
 }
 function conectar(){
+ for(const [fn,lista] of [['editarReserva','reservas'],['borrarReserva','reservas'],['editarMovimiento','movimientos'],['borrarMovimiento','movimientos']]){
+  const original=window[fn];
+  window[fn]=i=>{const x=getPeriodo()[lista][i];if(!x)return;if(x.online)return alert('Este registro se administra en la página principal (Reservas o Gastos).');original(i)};
+ }
  for(const id of ['accesos','personal']){const p=document.getElementById('panel-'+id);if(p){for(const h of p.children)h.style.display='none';p.insertAdjacentHTML('beforeend','<p style="padding:24px">Sin registros reales todavía.</p>')}}
  document.querySelectorAll('#panel-resumen div,#panel-mantencion div').forEach(e=>{if(/^\s*(✓ Sistema operativo|⚠ 2 tareas)/.test(e.textContent)&&!e.querySelector('.kpi-card,.card'))e.style.display='none'});
  const d=new Date(),f=x=>x.toLocaleDateString('sv');
