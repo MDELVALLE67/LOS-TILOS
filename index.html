@@ -20,8 +20,17 @@ button.on,form button{background:var(--v);color:#fff}
 .horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;width:100%}
 .horas input{position:absolute;opacity:0}.horas span{display:block;text-align:center;padding:10px;border:2px solid var(--v);border-radius:6px;background:#fff;color:#14271f}
 .horas :checked+span{background:var(--v);color:#fff}.horas :focus-visible+span{outline:3px solid #e0a100}.horas :disabled+span{border-color:var(--l);color:#777;text-decoration:line-through}
-@media(max-width:600px){form>input,form>select,form>button{width:100%}}
 textarea{width:100%;font:inherit;padding:9px;min-height:90px}.pago{white-space:pre-line;background:#fff;border:2px solid var(--v);border-radius:6px;padding:12px}
+@media(max-width:600px){
+header{padding:12px}h1{font-size:1.15rem}main{padding:10px}
+input,select,textarea,button,a.b{font-size:16px;min-height:46px}
+input[type=checkbox]{min-height:0;width:22px;height:22px;vertical-align:middle}
+form>input,form>select,form>button,#olvide{width:100%}
+nav{position:sticky;top:0;z-index:5;background:#f3f6f4;flex-wrap:nowrap;overflow-x:auto;padding:6px 0;margin:0}nav button{flex:0 0 auto}
+.horas{grid-template-columns:repeat(3,1fr)}.horas input{min-height:0}
+.fila{flex-direction:column;align-items:stretch}.fila label,.fila input{display:block;width:100%}.fila>span:last-child{display:flex;gap:8px;flex-wrap:wrap}.fila>span:last-child button{flex:1}
+#pli{width:100%;margin-bottom:8px}.pago{overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body>
@@ -52,7 +61,12 @@ import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,wri
 
 // PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
+const EMAILJS_SERVICE='';
+const EMAILJS_TEMPLATE='';
+const EMAILJS_PUBLIC='';
+const CORREO_ADMIN='';
 const PLAZO=2*60*60*1000;
+const CORREOS=!!(EMAILJS_SERVICE&&EMAILJS_TEMPLATE&&EMAILJS_PUBLIC);
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -69,6 +83,16 @@ function datosPago(){
  const t=[pago.transferencia&&'Transferencia:\n'+pago.transferencia,pago.otros&&'Otros medios:\n'+pago.otros].filter(Boolean).join('\n\n');
  return `<div class="pago"><b>Tienes 2 horas para pagar o la hora se libera. Envía el comprobante a administración.</b>\n${esc(t||'Consulta los datos de pago en administración.')}${link()?`\n<a class="b" href="${esc(link())}" target="_blank" rel="noopener">Pagar en línea</a>`:''}</div>`;
 }
+let cola=Promise.resolve();
+function correo(para,asunto,mensaje){
+ if(!CORREOS||!para)return;
+ cola=cola.then(async()=>{
+  const x=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:EMAILJS_SERVICE,template_id:EMAILJS_TEMPLATE,user_id:EMAILJS_PUBLIC,template_params:{to_email:para,asunto,mensaje}})});
+  if(!x.ok)throw 0;
+  await new Promise(ok=>setTimeout(ok,1100));
+ }).catch(()=>msg('La operación quedó guardada, pero no se pudo enviar el correo.'));
+}
+const detalle=r=>`${r.canchaNombre}, ${r.fecha} a las ${r.hora}:00\n${r.nombre}, ${r.fono}\nValor: ${plata(r.precio)}`;
 const error=e=>msg('No se pudo completar: '+(e.code||e.message));
 const escuchar=(ref,fn)=>onSnapshot(ref,s=>{fn(s.docs.map(d=>({...d.data(),id:d.id})));pintar()},error);
 const dia=()=>{subDia?.();ocupadas=[];subDia=escuchar(query(collection(db,'slots'),where('fecha','==',fecha)),d=>{slots=Object.fromEntries(d.map(x=>[x.id,x]));ocupadas=d.filter(x=>!vencida(x)).map(x=>x.id)})};
@@ -135,6 +159,7 @@ function pintar(){
   [...reservas].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora).map(r=>fila(
    `${r.fecha} ${r.hora}:00, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${esc(r.fono)}, ${plata(r.precio)}, ${vencida(r)?'Vencida':esc(r.pago)}`,
    (admin&&r.pago==='Pendiente'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
+   (!admin&&CORREOS&&CORREO_ADMIN&&r.pago==='Pendiente'&&!vencida(r)?`<button data-avisar="${esc(r.id)}">Ya transferí o pagué</button> `:'')+
    (admin||r.pago==='Pendiente'?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
  }else if(tab==='canchas')l.innerHTML=canchas.map(c=>`<div class="fila" data-c="${esc(c.id)}"><label>Nombre <input name="n" value="${esc(c.nombre)}"></label><label>Precio $ <input name="p" type="number" min="0" value="${+c.precio}"></label><label>Abre <input name="a" type="number" min="7" max="23" value="${c.abre||7}"></label><label>Cierra <input name="z" type="number" min="8" max="24" value="${c.cierre||23}"></label><span><button data-editar="${esc(c.id)}">Guardar cambios</button> ${borrar(c.id)}</span></div>`).join('')+
   `<h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos de pago</button></p>`;
@@ -159,8 +184,12 @@ $('#f').onsubmit=async e=>{
    const id=`${c.id}_${d.fecha}_${d.hora}`,b=writeBatch(db);
    if(vencida(slots[id])){const v=writeBatch(db);v.delete(doc(db,'reservas',id));v.delete(doc(db,'slots',id));await v.commit()}
    b.set(doc(db,'slots',id),{uid:user.uid,fecha:d.fecha,creada:serverTimestamp(),...(admin&&d.convenio?{pagado:true}:{})});
-   b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:d.fecha,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:admin&&d.convenio?'Convenio':'Pendiente',creada:serverTimestamp()});
-   await b.commit();tab='reservas';msg(admin&&d.convenio?'Hora reservada por convenio.':'Hora tomada. Se confirma al pagar (plazo 2 horas).');pintar();return;
+   b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:d.fecha,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:admin&&d.convenio?'Convenio':'Pendiente',creada:serverTimestamp(),...(CORREOS?{email:user.email}:{})});
+   await b.commit();
+   const info=detalle({...d,canchaNombre:c.nombre,precio:c.precio}),nota=admin&&d.convenio?'Reserva por convenio.':'Tienes 2 horas para pagar o la hora se libera.';
+   correo(user.email,'Reserva registrada',`${info}\n\n${nota}${admin&&d.convenio?'':`\n\n${pago.transferencia||''}\n${pago.otros||''}\n${link()}`}`);
+   correo(CORREO_ADMIN,'Nueva reserva',`${info}\n${user.email}`);
+   tab='reservas';msg(admin&&d.convenio?'Hora reservada por convenio.':'Hora tomada. Se confirma al pagar (plazo 2 horas).');pintar();return;
   }
   e.target.reset();
  }catch(x){error(x)}
@@ -171,7 +200,9 @@ $('#app').onclick=async e=>{
  try{
   if(d.base)for(const [id,nombre,precio,cierre] of [['c1','Cancha 1 Norte',25000,23],['c2','Cancha 2 Sur',25000,23],['pista','Pista atlética',8000,20],['sala','Sala multiuso',15000,23]])await setDoc(doc(db,'canchas',id),{nombre,precio,cierre});
   if(d.t){tab=d.t;msg('');pintar()}
-  if(d.pagar){const b=writeBatch(db);b.update(doc(db,'reservas',d.pagar),{pago:'Pagado'});b.set(doc(db,'slots',d.pagar),{pagado:true},{merge:true});await b.commit()}
+  if(d.pagar){const b=writeBatch(db);b.update(doc(db,'reservas',d.pagar),{pago:'Pagado'});b.set(doc(db,'slots',d.pagar),{pagado:true},{merge:true});await b.commit();
+   const x=reservas.find(y=>y.id===d.pagar);if(x)correo(x.email,'Pago confirmado',`${detalle(x)}\n\nTu reserva está pagada y confirmada.`)}
+  if(d.avisar){const x=reservas.find(y=>y.id===d.avisar);if(x&&confirm('¿Avisar a administración que ya pagaste?')){e.target.disabled=true;msg('Aviso enviado. Envía el comprobante; la reserva se confirma cuando administración la marque pagada.');correo(CORREO_ADMIN,'Aviso de transferencia o pago',`${detalle(x)}\n${user.email}\nRevisar el abono y marcar como pagado.`)}}
   if(d.editar){const q=n=>e.target.closest('[data-c]').querySelector(`[name=${n}]`).value.trim(),x={nombre:q('n'),precio:+q('p'),abre:+q('a'),cierre:+q('z')};
    if(!x.nombre||q('p')===''||x.precio<0||x.abre<7||x.cierre>24||x.cierre<=x.abre)return msg('Revisa los datos: horario entre 7 y 24.');
    await updateDoc(doc(db,'canchas',d.editar),x);msg('Cambios guardados.')}
