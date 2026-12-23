@@ -864,215 +864,10 @@ const HOY=new Date();
 document.getElementById('fecha-actual').textContent=DIAS[HOY.getDay()]+' '+HOY.getDate()+' de '+MESES[HOY.getMonth()]+' '+HOY.getFullYear();
 
 // ─── DATOS BASE ───
-const DATA={
-  '2025-06':{
-    'alumnos':[
-      {nombre:'Ignacio Pérez',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:92},
-      {nombre:'Valentina Mora',disciplina:'Atletismo',edad:12,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:88},
-      {nombre:'Matías Rojas',disciplina:'Fútbol',edad:9,mensualidad:30000,pago:'alerta',pagoT:'Pendiente',asistencia:75},
-      {nombre:'Sofía Herrera',disciplina:'Multideporte',edad:11,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:95},
-      {nombre:'Diego Soto',disciplina:'Atletismo',edad:13,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:80},
-      {nombre:'Camila Fuentes',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'peligro',pagoT:'Vencido',asistencia:60},
-      {nombre:'Sebastián Muñoz',disciplina:'Multideporte',edad:8,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:90},
-      {nombre:'Isabella Torres',disciplina:'Atletismo',edad:14,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:85},
-    ],
-    reservas:[
-      {fecha:'01/06',horario:'08:00–10:00',espacio:'Cancha 1',quien:'Villa Norte FC',tipo:'Entrenamiento',monto:60000,estado:'ok',est:'Confirmado'},
-      {fecha:'03/06',horario:'18:00–20:00',espacio:'Cancha 2',quien:'Renca FC',tipo:'Partido',monto:70000,estado:'ok',est:'Confirmado'},
-      {fecha:'05/06',horario:'10:00–12:00',espacio:'Quincho',quien:'Familia Torres',tipo:'Evento',monto:75000,estado:'ok',est:'Confirmado'},
-      {fecha:'08/06',horario:'09:00–18:00',espacio:'C1 + C2',quien:'Liga Municipal',tipo:'Torneo',monto:450000,estado:'info',est:'Confirmado'},
-      {fecha:'10/06',horario:'14:00–16:00',espacio:'Pista atl.',quien:'Club Atletismo',tipo:'Entrenamiento',monto:15000,estado:'alerta',est:'En revisión'},
-      {fecha:'12/06',horario:'19:00–21:00',espacio:'Cancha 1',quien:'Barrio Nuevo CF',tipo:'Partido',monto:65000,estado:'ok',est:'Confirmado'},
-      {fecha:'15/06',horario:'08:00–10:00',espacio:'Cancha 2',quien:'Escuela Dep. A',tipo:'Escuela',monto:0,estado:'ok',est:'Confirmado'},
-      {fecha:'18/06',horario:'16:00–18:00',espacio:'Cancha 1',quien:'Empresa Copec',tipo:'Corporativo',monto:120000,estado:'ok',est:'Confirmado'},
-      {fecha:'22/06',horario:'10:00–13:00',espacio:'Quincho',quien:'Junta Vecinal 5',tipo:'Evento',monto:90000,estado:'ok',est:'Confirmado'},
-      {fecha:'25/06',horario:'18:00–20:00',espacio:'Cancha 2',quien:'Club Renca FC',tipo:'Entrenamiento',monto:60000,estado:'ok',est:'Confirmado'},
-    ],
-    movimientos:[
-      {fecha:'01/06',concepto:'Reserva C1 — Villa Norte FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:60000},
-      {fecha:'03/06',concepto:'Reserva C2 — Renca FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
-      {fecha:'05/06',concepto:'Quincho — Familia Torres',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:75000},
-      {fecha:'08/06',concepto:'Torneo Liga Municipal',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:450000},
-      {fecha:'11/06',concepto:'Mensualidad escuelas ×18',cat:'Escuelas',tipo:'ok',est:'Ingreso',monto:540000},
-      {fecha:'12/06',concepto:'Reserva C1 — Club Barrio Norte',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
-      {fecha:'14/06',concepto:'Reserva pista atlética — Club Running',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:30000},
-      {fecha:'16/06',concepto:'Arriendo foodtruck Ruca',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:120000},
-      {fecha:'18/06',concepto:'Empresa Copec — corporativo',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:120000},
-      {fecha:'20/06',concepto:'Reserva C2 — Liga vecinal',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
-      {fecha:'22/06',concepto:'Quincho — Junta Vecinal 5',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:90000},
-      {fecha:'24/06',concepto:'Reserva C1 — CF Los Tilos',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:60000},
-      {fecha:'25/06',concepto:'Arriendo valla publicitaria',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:150000},
-      {fecha:'28/06',concepto:'Sponsor — Banco Estado',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:500000},
-      {fecha:'30/06',concepto:'Reservas fin de semana C1+C2',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:210000},
-      {fecha:'01/06',concepto:'Pago nómina junio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-3200000},
-      {fecha:'01/06',concepto:'Honorarios entrenadores junio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-280000},
-      {fecha:'10/06',concepto:'Electricidad mes junio',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-220000},
-      {fecha:'10/06',concepto:'Agua y alcantarillado',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-95000},
-      {fecha:'10/06',concepto:'Gas camarines',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-65000},
-      {fecha:'12/06',concepto:'Repuesto luminaria C2',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-45000},
-      {fecha:'15/06',concepto:'Mantenimiento pasto sintético C1',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-85000},
-      {fecha:'20/06',concepto:'Seguridad nocturna externa',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-180000},
-      {fecha:'22/06',concepto:'Aseo y sanitización mensual',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-95000},
-      {fecha:'28/06',concepto:'Materiales limpieza y consumibles',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-38000},
-      {fecha:'30/06',concepto:'Seguros instalaciones junio',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-120000},
-    ],
-    incidencias:[
-      {fecha:'14/06 14:00',tipo:'Acceso no autorizado',sev:'alerta',sevT:'Media',estado:'ok',estT:'Gestionado'},
-      {fecha:'20/06 20:30',tipo:'Vandalismo menor',sev:'alerta',sevT:'Media',estado:'info',estT:'En revisión'},
-      {fecha:'12/06 15:00',tipo:'Lesión deportiva',sev:'peligro',sevT:'Alta',estado:'ok',estT:'Cerrado'},
-    ],
-    mantencion:[
-      {area:'Cancha 2',tarea:'Luminaria norte — reposición',prio:'peligro',prioT:'Urgente',estado:'alerta',estT:'En proceso'},
-      {area:'Pista atlética',tarea:'Repintura carriles 3–6',prio:'peligro',prioT:'Urgente',estado:'alerta',estT:'Programado'},
-      {area:'Camarines',tarea:'Reparación ducha local 2',prio:'alerta',prioT:'Media',estado:'gris',estT:'Pendiente'},
-      {area:'Cancha 1',tarea:'Inspección pasto sintético',prio:'ok',prioT:'Baja',estado:'gris',estT:'Programado'},
-      {area:'Áreas verdes',tarea:'Corte y riego quincenal',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
-      {area:'Camarines',tarea:'Sanitización profunda',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
-      {area:'Iluminación',tarea:'Revisión focos perimetrales',prio:'alerta',prioT:'Media',estado:'alerta',estT:'En proceso'},
-    ],
-    eventos:[
-      {evento:'Torneo Interbarrios',fecha:'15 Jun',espacio:'Cancha 1+2',estado:'info',estT:'Confirmado'},
-      {evento:'Copa Escuelas Renca',fecha:'22 Jun',espacio:'Cancha 2',estado:'alerta',estT:'En gestión'},
-      {evento:'Feria Comunitaria',fecha:'28 Jun',espacio:'Exteriores',estado:'ok',estT:'Aprobado'},
-    ],
-    actividad:[
-      {fecha:'01/06',evento:'Apertura período / torneo inaugural',estado:'ok',estT:'OK'},
-      {fecha:'08/06',evento:'Torneo Liga Municipal — 8 equipos',estado:'ok',estT:'Exitoso'},
-      {fecha:'12/06',evento:'Incidencia: luminaria C2 norte',estado:'alerta',estT:'Pendiente'},
-      {fecha:'14/06',evento:'Acceso visitante no autorizado',estado:'peligro',estT:'Gestionado'},
-      {fecha:'18/06',evento:'Evento corporativo Copec',estado:'ok',estT:'Completado'},
-      {fecha:'22/06',evento:'Reserva quincho — Junta Vecinal',estado:'info',estT:'Confirmada'},
-      {fecha:'28/06',evento:'Cierre período — balance positivo',estado:'ok',estT:'OK'},
-    ]
-  },
-  '2025-08':{
-    'alumnos':[
-      {nombre:'Ignacio Pérez',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:94},
-      {nombre:'Valentina Mora',disciplina:'Atletismo',edad:12,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:91},
-      {nombre:'Matías Rojas',disciplina:'Fútbol',edad:9,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:85},
-      {nombre:'Sofía Herrera',disciplina:'Multideporte',edad:11,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:98},
-      {nombre:'Diego Soto',disciplina:'Atletismo',edad:13,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:82},
-      {nombre:'Camila Fuentes',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:90},
-      {nombre:'Sebastián Muñoz',disciplina:'Multideporte',edad:8,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:88},
-      {nombre:'Isabella Torres',disciplina:'Atletismo',edad:14,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:89},
-      {nombre:'Lucas Navarro',disciplina:'Fútbol',edad:11,mensualidad:30000,pago:'peligro',pagoT:'Vencido',asistencia:65},
-      {nombre:'Antonia Díaz',disciplina:'Multideporte',edad:9,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:97},
-    ],
-    reservas:[
-      {fecha:'01/08',horario:'09:00–11:00',espacio:'Cancha 1',quien:'CF Los Tilos',tipo:'Entrenamiento',monto:65000,estado:'ok',est:'Confirmado'},
-      {fecha:'03/08',horario:'14:00–16:00',espacio:'Cancha 2',quien:'Club Atletismo',tipo:'Entrenamiento',monto:70000,estado:'ok',est:'Confirmado'},
-      {fecha:'05/08',horario:'08:00–18:00',espacio:'C1 + C2',quien:'Copa Renca 2025',tipo:'Torneo',monto:800000,estado:'ok',est:'Confirmado'},
-      {fecha:'10/08',horario:'10:00–12:00',espacio:'Quincho',quien:'Empresa Mall Plaza',tipo:'Corporativo',monto:110000,estado:'ok',est:'Confirmado'},
-      {fecha:'15/08',horario:'18:00–20:00',espacio:'Cancha 1',quien:'Renca FC',tipo:'Partido',monto:70000,estado:'ok',est:'Confirmado'},
-      {fecha:'18/08',horario:'09:00–11:00',espacio:'Pista atl.',quien:'Escuela Dep. B',tipo:'Escuela',monto:0,estado:'ok',est:'Confirmado'},
-      {fecha:'22/08',horario:'15:00–17:00',espacio:'Cancha 2',quien:'CF Los Tilos Sub-12',tipo:'Entrenamiento',monto:50000,estado:'ok',est:'Confirmado'},
-      {fecha:'28/08',horario:'08:00–12:00',espacio:'C1 + C2',quien:'Municipalidad Renca',tipo:'Torneo',monto:500000,estado:'ok',est:'Confirmado'},
-    ],
-    movimientos:[
-      {fecha:'01/08',concepto:'Pago nómina agosto',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-3200000},
-      {fecha:'01/08',concepto:'Honorarios entrenadores agosto',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-280000},
-      {fecha:'10/08',concepto:'Electricidad agosto',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-248000},
-      {fecha:'10/08',concepto:'Agua y gas agosto',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-138000},
-      {fecha:'15/08',concepto:'Seguridad nocturna externa',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-180000},
-      {fecha:'20/08',concepto:'Aseo y sanitización agosto',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-95000},
-      {fecha:'28/08',concepto:'Consumibles y materiales',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-45000},
-      {fecha:'30/08',concepto:'Seguros instalaciones',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-120000},
-      {fecha:'05/08',concepto:'Copa Renca 2025 — torneo',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:800000},
-      {fecha:'10/08',concepto:'Quincho — Mall Plaza',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:110000},
-      {fecha:'12/08',concepto:'Mensualidad escuelas ×22',cat:'Escuelas',tipo:'ok',est:'Ingreso',monto:660000},
-      {fecha:'15/08',concepto:'Reserva C1 — Renca FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
-      {fecha:'18/08',concepto:'Suministros agosto',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-390000},
-      {fecha:'22/08',concepto:'Mantención césped sintético C2',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-95000},
-      {fecha:'25/08',concepto:'Sponsor — Claro Chile',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:700000},
-      {fecha:'28/08',concepto:'Torneo municipal agosto',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:500000},
-      {fecha:'30/08',concepto:'Reserva C2 — CF Atletismo',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
-    ],
-    incidencias:[
-      {fecha:'07/08 16:00',tipo:'Falla técnica — red eléctrica',sev:'peligro',sevT:'Alta',estado:'ok',estT:'Cerrado'},
-      {fecha:'20/08 12:30',tipo:'Conflicto entre usuarios',sev:'alerta',sevT:'Media',estado:'ok',estT:'Gestionado'},
-    ],
-    mantencion:[
-      {area:'Cancha 2',tarea:'Mantención césped sintético',prio:'alerta',prioT:'Media',estado:'ok',estT:'Completado'},
-      {area:'Red eléctrica',tarea:'Revisión tablero principal',prio:'peligro',prioT:'Urgente',estado:'ok',estT:'Completado'},
-      {area:'Camarines',tarea:'Sanitización profunda agosto',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
-      {area:'Áreas verdes',tarea:'Poda y riego mensual',prio:'ok',prioT:'Baja',estado:'ok',estT:'Completado'},
-      {area:'Cancha 1',tarea:'Revisión líneas de marcación',prio:'ok',prioT:'Baja',estado:'alerta',estT:'En proceso'},
-    ],
-    eventos:[
-      {evento:'Copa Renca 2025',fecha:'5 Ago',espacio:'C1 + C2',estado:'ok',estT:'Exitoso'},
-      {evento:'Torneo Municipal Agosto',fecha:'28 Ago',espacio:'C1 + C2',estado:'ok',estT:'Exitoso'},
-      {evento:'Feria Comunitaria Agosto',fecha:'20 Ago',espacio:'Exteriores',estado:'ok',estT:'Exitoso'},
-    ],
-    actividad:[
-      {fecha:'01/08',evento:'Inicio período agosto',estado:'ok',estT:'OK'},
-      {fecha:'05/08',evento:'Copa Renca 2025 — gran éxito',estado:'ok',estT:'Exitoso'},
-      {fecha:'07/08',evento:'Falla eléctrica resuelta',estado:'alerta',estT:'Cerrado'},
-      {fecha:'12/08',evento:'Record de mensualidades cobradas',estado:'ok',estT:'OK'},
-      {fecha:'20/08',evento:'Feria comunitaria exitosa',estado:'ok',estT:'Exitoso'},
-      {fecha:'25/08',evento:'Nuevo sponsor: Claro Chile',estado:'ok',estT:'Firmado'},
-      {fecha:'28/08',evento:'Torneo municipal — cierre agosto',estado:'ok',estT:'Exitoso'},
-    ]
-  },
-  '2025-07':{
-    'alumnos':[
-      {nombre:'Ignacio Pérez',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:90},
-      {nombre:'Valentina Mora',disciplina:'Atletismo',edad:12,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:92},
-      {nombre:'Matías Rojas',disciplina:'Fútbol',edad:9,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:82},
-      {nombre:'Sofía Herrera',disciplina:'Multideporte',edad:11,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:96},
-      {nombre:'Diego Soto',disciplina:'Atletismo',edad:13,mensualidad:28000,pago:'alerta',pagoT:'Pendiente',asistencia:78},
-      {nombre:'Camila Fuentes',disciplina:'Fútbol',edad:10,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:88},
-      {nombre:'Sebastián Muñoz',disciplina:'Multideporte',edad:8,mensualidad:25000,pago:'ok',pagoT:'Al día',asistencia:93},
-      {nombre:'Isabella Torres',disciplina:'Atletismo',edad:14,mensualidad:28000,pago:'ok',pagoT:'Al día',asistencia:87},
-      {nombre:'Lucas Navarro',disciplina:'Fútbol',edad:11,mensualidad:30000,pago:'ok',pagoT:'Al día',asistencia:79},
-    ],
-    reservas:[
-      {fecha:'02/07',horario:'09:00–11:00',espacio:'Cancha 1',quien:'CF Los Tilos',tipo:'Entrenamiento',monto:65000,estado:'ok',est:'Confirmado'},
-      {fecha:'05/07',horario:'14:00–16:00',espacio:'Pista atl.',quien:'Club Atletismo',tipo:'Entrenamiento',monto:15000,estado:'ok',est:'Confirmado'},
-      {fecha:'10/07',horario:'08:00–18:00',espacio:'C1 + C2',quien:'Municipalidad Renca',tipo:'Torneo',monto:600000,estado:'ok',est:'Confirmado'},
-      {fecha:'15/07',horario:'18:00–20:00',espacio:'Cancha 2',quien:'Renca FC',tipo:'Partido',monto:70000,estado:'ok',est:'Confirmado'},
-      {fecha:'20/07',horario:'10:00–12:00',espacio:'Quincho',quien:'Empresa Sodimac',tipo:'Corporativo',monto:95000,estado:'info',est:'Reservado'},
-    ],
-    movimientos:[
-      {fecha:'01/07',concepto:'Reserva C1 — CF Los Tilos',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
-      {fecha:'03/07',concepto:'Reserva C2 — Renca FC',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:70000},
-      {fecha:'05/07',concepto:'Reserva pista atlética — Club Atletismo',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:30000},
-      {fecha:'07/07',concepto:'Arriendo foodtruck Ruca',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:120000},
-      {fecha:'10/07',concepto:'Torneo Municipalidad Renca',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:600000},
-      {fecha:'12/07',concepto:'Reserva C1 — Liga Barrios',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:60000},
-      {fecha:'14/07',concepto:'Quincho — Evento familiar',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:80000},
-      {fecha:'15/07',concepto:'Mensualidad escuelas x20',cat:'Escuelas',tipo:'ok',est:'Ingreso',monto:600000},
-      {fecha:'17/07',concepto:'Reserva C2 — Club Norte',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:65000},
-      {fecha:'19/07',concepto:'Valla publicitaria julio',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:150000},
-      {fecha:'20/07',concepto:'Quincho — Sodimac corporativo',cat:'Espacios',tipo:'ok',est:'Ingreso',monto:95000},
-      {fecha:'22/07',concepto:'Reservas fin de semana C1+C2',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:190000},
-      {fecha:'25/07',concepto:'Sponsor — Claro Chile cuota',cat:'Sponsorización',tipo:'ok',est:'Ingreso',monto:350000},
-      {fecha:'28/07',concepto:'Torneo interno julio',cat:'Eventos',tipo:'ok',est:'Ingreso',monto:200000},
-      {fecha:'30/07',concepto:'Arriendos cierre mes',cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:130000},
-      {fecha:'01/07',concepto:'Pago nomina julio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-3200000},
-      {fecha:'01/07',concepto:'Honorarios entrenadores julio',cat:'Personal',tipo:'peligro',est:'Egreso',monto:-280000},
-      {fecha:'10/07',concepto:'Electricidad julio',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-235000},
-      {fecha:'10/07',concepto:'Agua y gas julio',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-145000},
-      {fecha:'15/07',concepto:'Seguridad nocturna externa',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-180000},
-      {fecha:'18/07',concepto:'Aseo y sanitizacion julio',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-95000},
-      {fecha:'22/07',concepto:'Mantencion pista atletica',cat:'Mantención',tipo:'peligro',est:'Egreso',monto:-120000},
-      {fecha:'25/07',concepto:'Consumibles y materiales',cat:'Suministros',tipo:'peligro',est:'Egreso',monto:-42000},
-      {fecha:'30/07',concepto:'Seguros instalaciones julio',cat:'Servicios externos',tipo:'peligro',est:'Egreso',monto:-120000},
-    ],
-    eventos:[
-      {evento:'Torneo Municipalidad Renca',fecha:'10 Jul',espacio:'Cancha 1+2',estado:'ok',estT:'Exitoso'},
-      {evento:'Copa Escuelas Norte',fecha:'25 Jul',espacio:'Cancha 2',estado:'info',estT:'Confirmado'},
-    ],
-    actividad:[
-      {fecha:'01/07',evento:'Inicio período julio',estado:'ok',estT:'OK'},
-      {fecha:'08/07',evento:'Falla técnica iluminación resuelta',estado:'alerta',estT:'Cerrado'},
-      {fecha:'10/07',evento:'Torneo municipal — exitoso',estado:'ok',estT:'Exitoso'},
-      {fecha:'15/07',evento:'Cobro mensualidades escuelas',estado:'ok',estT:'OK'},
-    ]
-  }
-};
+const DATA={};
 
 // ─── ESTADO GLOBAL ───
-let periodoActual='2025-06';
+let periodoActual=new Date().toLocaleDateString('sv').slice(0,7);
 let panelActual='resumen';
 
 // ─── FILTRO FECHAS ───
@@ -1091,7 +886,7 @@ function aplicarFiltro(){
   renderTodo();
 }
 
-function getPeriodo(){return DATA[periodoActual]||DATA['2025-06'];}
+function getPeriodo(){return DATA[periodoActual]??={actividad:[],alumnos:[],eventos:[],incidencias:[],mantencion:[],movimientos:[],reservas:[]};}
 
 // ─── RENDER TODO ───
 function renderTodo(){
@@ -1116,7 +911,7 @@ renderPersonal();
 function actualizarKPICards(p){
   const ingresos=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
   const gastos=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
-  const cob=Math.round((ingresos/gastos)*100);
+  const cob=(gastos?Math.round(ingresos/gastos*100):0);
   const fmt=v=>v>=1000000?'$'+(v/1000000).toFixed(1)+'M':v>=1000?'$'+(v/1000).toFixed(0)+'K':'$'+v;
   const s=id=>document.getElementById(id);
   if(s('kr-reservas'))s('kr-reservas').textContent=p.reservas.length;
@@ -1130,7 +925,7 @@ function actualizarKPICards(p){
       card.className='kpi-card '+(cob>=100?'info':cob>=80?'alerta':'peligro');
     }
   }
-  if(s('kr-visitantes'))s('kr-visitantes').textContent=(p.reservas.length*68).toLocaleString('es-CL');
+  if(s('kr-visitantes'))s('kr-visitantes').textContent='—';
   if(s('kr-incidencias'))s('kr-incidencias').textContent=p.incidencias.filter(i=>i.estado!='ok').length;
   if(s('fin-ingresos'))s('fin-ingresos').textContent=fmt(ingresos);
   if(s('fin-gastos'))s('fin-gastos').textContent=fmt(gastos);
@@ -1139,7 +934,7 @@ function actualizarKPICards(p){
   if(s('mant-total'))s('mant-total').textContent=p.mantencion.length;
   const costMant=Math.abs(p.movimientos.filter(m=>m.cat=='Mantención'&&m.monto<0).reduce((a,b)=>a+b.monto,0));
   if(s('mant-costo'))s('mant-costo').textContent=fmt(costMant);
-  if(s('acc-ingresos'))s('acc-ingresos').textContent=(p.reservas.length*68).toLocaleString('es-CL');
+  if(s('acc-ingresos'))s('acc-ingresos').textContent='—';
   if(s('acc-promedio'))s('acc-promedio').textContent=Math.round(p.reservas.length*68/30);
   if(s('acc-incidencias'))s('acc-incidencias').textContent=p.incidencias.length;
   if(s('res-count'))s('res-count').textContent='('+p.reservas.length+' registros)';
@@ -1291,6 +1086,7 @@ const HORAS=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16
 const RES_GRID={'09:00-1':'Club Norte','10:00-3':'Liga Mun.','18:00-1':'Renca FC','19:00-1':'Renca FC','14:00-5':'Escuela','15:00-5':'Escuela','11:00-6':'Torneo','11:00-7':'Torneo'};
 (function(){
   const grid=document.getElementById('horario-grid');
+  if(!grid) return;
   const dias=['','Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
   dias.forEach(d=>{const el=document.createElement('div');el.className=d?'dia-header':'hora-label';el.textContent=d;grid.appendChild(el);});
   HORAS.forEach(h=>{
@@ -1454,8 +1250,8 @@ function setPeriodo(tipo){
 
 // ─── RESUMEN MULTI-PERÍODO (gráfico comparativo) ───
 function renderGraficoComparativo(){
-  const periodos=['2025-06','2025-07','2025-08'];
-  const labels=['Jun 2025','Jul 2025','Ago 2025'];
+  const periodos=[-2,-1,0].map(n=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+n);return d.toLocaleDateString('sv').slice(0,7)});
+  const labels=periodos;
   const ing=periodos.map(k=>{
     const p=DATA[k]; if(!p) return 0;
     return p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
@@ -1837,31 +1633,22 @@ function verificarAlertas(){
 // ══════════════════════════════════════
 function guardarDatos(){
   try{
-    localStorage.setItem('tilos_data', JSON.stringify(DATA));
-    localStorage.setItem('tilos_slots', JSON.stringify(SLOTS_MANUALES));
+    localStorage.setItem('tilos_data2', JSON.stringify(DATA,(k,v)=>Array.isArray(v)?v.filter(x=>!x?.online):v));
+    localStorage.setItem('tilos_slots2', JSON.stringify(SLOTS_MANUALES));
   } catch(e){}
 }
 function cargarDatos(){
   try{
-    const saved = localStorage.getItem('tilos_data');
+    const saved = localStorage.getItem('tilos_data2');
     if(saved){ const parsed=JSON.parse(saved); Object.assign(DATA, parsed); }
-    const slots = localStorage.getItem('tilos_slots');
+    const slots = localStorage.getItem('tilos_slots2');
     if(slots){ SLOTS_MANUALES.splice(0,SLOTS_MANUALES.length,...JSON.parse(slots)); }
   } catch(e){}
 }
 
 
 // ─── DATOS PERSONAL ───
-const PERSONAL = [
-  {cargo:'Director/a del complejo',n:1,turno:'General',estado:'ok',estT:'Activo'},
-  {cargo:'Administrador/a',n:1,turno:'Mañana',estado:'ok',estT:'Activo'},
-  {cargo:'Encargado operaciones',n:1,turno:'Rotativo',estado:'ok',estT:'Activo'},
-  {cargo:'Guardias de seguridad',n:3,turno:'3 turnos',estado:'ok',estT:'Activo'},
-  {cargo:'Auxiliares de servicio',n:3,turno:'Rotativo',estado:'ok',estT:'Activo'},
-  {cargo:'Técnico mantención',n:2,turno:'Diurno',estado:'ok',estT:'Activo'},
-  {cargo:'Entrenadores / Monitores',n:2,turno:'Deportivo',estado:'alerta',estT:'1 vacante'},
-  {cargo:'Enfermero/a',n:1,turno:'Diurno',estado:'peligro',estT:'Vacante'},
-];
+const PERSONAL = [];
 
 function renderPersonal(){
   const tb = document.getElementById('tbody-personal');
@@ -2730,14 +2517,52 @@ renderGraficoComparativo();
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,onSnapshot,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 // MISMA CONFIGURACIÓN QUE index.html
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
 const puerta=document.getElementById('puerta'),txt=document.getElementById('pmsg');
-const K=['tilos_data','tilos_slots'];
+const K=['tilos_data2','tilos_slots2'];
 const local=()=>Object.fromEntries(K.map(k=>[k,localStorage.getItem(k)||'']));
 if(!firebaseConfig.apiKey){txt.textContent='Falta la configuración de Firebase.';throw 0}
-const app=initializeApp(firebaseConfig),db=getFirestore(app),ref=doc(db,'panel','estado');
+const app=initializeApp(firebaseConfig),db=getFirestore(app),ref=doc(db,'panel','estado2');
+let res=[],gas=[];
+const nuevo=()=>({actividad:[],alumnos:[],eventos:[],incidencias:[],mantencion:[],movimientos:[],reservas:[]});
+function mezclar(){
+ for(const p of Object.values(DATA))for(const k in p)if(Array.isArray(p[k]))p[k]=p[k].filter(x=>!x.online);
+ const mes=f=>DATA[f.slice(0,7)]??=nuevo(),dm=f=>f.slice(8,10)+'/'+f.slice(5,7);
+ const limpio=v=>String(v??'').replace(/[<>&"']/g,'');
+ for(const x of [...res].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora)){
+  const ok=x.pago==='Pagado',q=limpio(x.nombre),c=limpio(x.canchaNombre);
+  mes(x.fecha).reservas.push({online:true,fecha:dm(x.fecha),horario:x.hora+':00–'+(x.hora+1)+':00',espacio:c,quien:q,tipo:'Online',monto:x.precio,estado:ok?'ok':'alerta',est:ok?'Pagado':'Pendiente'});
+  if(ok)mes(x.fecha).movimientos.push({online:true,fecha:dm(x.fecha),concepto:'Reserva '+c+' — '+q,cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:x.precio});
+ }
+ for(const g of gas)mes(g.fecha).movimientos.push({online:true,fecha:dm(g.fecha),concepto:limpio(g.detalle),cat:'Gastos',tipo:'alerta',est:'Egreso',monto:-g.monto});
+ renderTodo();limpiar();
+}
+function limpiar(){
+ document.querySelectorAll('.kpi-value:not([id]),#acc-ingresos,#acc-promedio,#acc-incidencias').forEach(e=>e.textContent='—');
+ document.querySelectorAll('.kpi-sub,.kpi-delta').forEach(e=>e.textContent='');
+ const hoy=new Date().toLocaleDateString('sv'),h=new Date().getHours();
+ document.querySelectorAll('.mapa-slot').forEach(m=>{
+  const t=m.querySelector('.mapa-slot-title').textContent.toLowerCase().trim();
+  const o=res.find(x=>x.fecha===hoy&&x.hora===h&&x.canchaNombre.toLowerCase().startsWith(t));
+  m.querySelector('.st').textContent=o?'RESERVADO':'LIBRE';
+  m.querySelector('.st').className='st st-ok';
+  const sub=m.querySelector('.mapa-slot-sub');if(sub)sub.textContent=o?o.nombre:'';
+ });
+}
+function conectar(){
+ for(const id of ['accesos','personal']){const p=document.getElementById('panel-'+id);if(p)p.innerHTML='<p style="padding:24px">Sin registros reales todavía.</p>'}
+ document.querySelectorAll('#panel-resumen div,#panel-mantencion div').forEach(e=>{if(/^\s*(✓ Sistema operativo|⚠ 2 tareas)/.test(e.textContent)&&!e.querySelector('.kpi-card,.card'))e.style.display='none'});
+ const d=new Date(),f=x=>x.toLocaleDateString('sv');
+ document.getElementById('fecha-desde').value=f(new Date(d.getFullYear(),d.getMonth(),1));
+ document.getElementById('fecha-hasta').value=f(new Date(d.getFullYear(),d.getMonth()+1,0));
+ aplicarFiltro();limpiar();
+ const leer=n=>s=>{const a=s.docs.map(x=>x.data());if(n==='r')res=a;else gas=a;mezclar()};
+ onSnapshot(collection(db,'reservas'),leer('r'),e=>alert('Reservas: '+e.code));
+ onSnapshot(collection(db,'gastos'),leer('g'),e=>alert('Gastos: '+e.code));
+ document.addEventListener('click',()=>setTimeout(limpiar,50));
+}
 onAuthStateChanged(getAuth(app),async u=>{
  try{
   if(!u||!(await getDoc(doc(db,'admins',u.uid))).exists()){puerta.style.display='grid';txt.textContent='Acceso solo para administradores.';return}
@@ -2747,7 +2572,7 @@ onAuthStateChanged(getAuth(app),async u=>{
    const n=s.data(),a=local();
    if(n&&K.some(k=>n[k]!==a[k])){K.forEach(k=>n[k]?localStorage.setItem(k,n[k]):localStorage.removeItem(k));location.reload();return}
    if(listo)return;
-   listo=true;puerta.style.display='none';
+   listo=true;puerta.style.display='none';conectar();
    let previo=JSON.stringify(n?a:{});
    setInterval(()=>{const x=local(),j=JSON.stringify(x);if(j!==previo){previo=j;setDoc(ref,x).catch(e=>{previo='';alert('No se sincronizó: '+e.code)})}},2000);
   },e=>txt.textContent='Error: '+e.code);
