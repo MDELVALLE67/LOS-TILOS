@@ -2542,17 +2542,32 @@ function mezclar(){
  limpiar();
 }
 function limpiar(){
+ setTimeout(extras);
  document.querySelectorAll('.kpi-value:not([id]),#acc-ingresos,#acc-promedio,#acc-incidencias').forEach(e=>e.textContent='—');
  document.querySelectorAll('.kpi-sub,.kpi-delta').forEach(e=>e.textContent='');
  const hoy=new Date().toLocaleDateString('sv'),h=new Date().getHours();
  document.querySelectorAll('.mapa-slot').forEach(m=>{
   const t=m.querySelector('.mapa-slot-title').textContent.toLowerCase().trim();
   const o=res.find(x=>x.fecha===hoy&&x.hora===h&&x.canchaNombre.toLowerCase().startsWith(t));
-  m.querySelector('.st').textContent=o?'RESERVADO':'LIBRE';
+  const prox=res.filter(x=>x.fecha===hoy&&x.hora>h&&x.canchaNombre.toLowerCase().startsWith(t)).sort((a,b)=>a.hora-b.hora)[0];
+  m.querySelector('.st').textContent=o?'RESERVADO':prox?'LIBRE HASTA LAS '+prox.hora+':00':'LIBRE';
   m.querySelector('.st').className='st st-ok';
   m.style.background='#fff';m.style.borderColor='#cfdad4';m.querySelector('.mapa-slot-title').style.color='inherit';
   const sub=m.querySelector('.mapa-slot-sub');if(sub)sub.textContent=o?o.nombre:'';
  });
+}
+function extras(){
+ const mes=(document.getElementById('fecha-desde').value||'').slice(0,7),lista=res.filter(x=>x.fecha.startsWith(mes));
+ for(const c of document.querySelectorAll('#panel-resumen .kpi-card')){
+  const v=c.querySelector('.kpi-value'),et=c.querySelector('.kpi-label')||c.firstElementChild;
+  if(/Visitantes|Por cobrar/i.test(et.textContent)){et.textContent='Por cobrar';v.textContent='$'+lista.filter(x=>x.pago==='Pendiente').reduce((a,x)=>a+x.precio,0).toLocaleString('es-CL')}
+  if(/Cobertura/i.test(et.textContent)&&!gas.some(g=>g.fecha.startsWith(mes)))v.textContent='—';
+ }
+ const tb=document.querySelector('#panel-resumen table tbody');
+ if(tb)tb.replaceChildren(...[...lista].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.hora-a.hora).slice(0,8).map(x=>{
+  const tr=document.createElement('tr');
+  for(const t of [x.fecha.slice(8)+'/'+x.fecha.slice(5,7)+' '+x.hora+':00',x.canchaNombre+' · '+x.nombre,x.pago])tr.insertCell().textContent=t;
+  return tr}));
 }
 function conectar(){
  for(const [fn,lista] of [['editarReserva','reservas'],['borrarReserva','reservas'],['editarMovimiento','movimientos'],['borrarMovimiento','movimientos']]){
