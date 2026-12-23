@@ -160,7 +160,7 @@ function pintar(){
    `${r.fecha} ${r.hora}:00, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${esc(r.fono)}, ${plata(r.precio)}, ${vencida(r)?'Vencida':esc(r.pago)}`,
    (admin&&r.pago==='Pendiente'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
    (!admin&&CORREOS&&CORREO_ADMIN&&r.pago==='Pendiente'&&!vencida(r)?`<button data-avisar="${esc(r.id)}">Ya transferí o pagué</button> `:'')+
-   (admin||r.pago==='Pendiente'?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
+   (admin?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
  }else if(tab==='canchas')l.innerHTML=canchas.map(c=>`<div class="fila" data-c="${esc(c.id)}"><label>Nombre <input name="n" value="${esc(c.nombre)}"></label><label>Precio $ <input name="p" type="number" min="0" value="${+c.precio}"></label><label>Abre <input name="a" type="number" min="7" max="23" value="${c.abre||7}"></label><label>Cierra <input name="z" type="number" min="8" max="24" value="${c.cierre||23}"></label><span><button data-editar="${esc(c.id)}">Guardar cambios</button> ${borrar(c.id)}</span></div>`).join('')+
   `<h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos de pago</button></p>`;
  else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
