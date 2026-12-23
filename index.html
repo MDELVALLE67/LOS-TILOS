@@ -52,7 +52,7 @@ import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,wri
 
 // PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
-const PLAZO=24*60*60*1000;
+const PLAZO=2*60*60*1000;
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -67,7 +67,7 @@ const vencida=x=>x&&(x.pago||'Pendiente')==='Pendiente'&&!x.pagado&&x.creada&&Da
 const link=()=>/^https:\/\//.test(pago.link||'')?pago.link:'';
 function datosPago(){
  const t=[pago.transferencia&&'Transferencia:\n'+pago.transferencia,pago.otros&&'Otros medios:\n'+pago.otros].filter(Boolean).join('\n\n');
- return `<div class="pago"><b>Tienes 24 horas para pagar o la hora se libera. Envía el comprobante a administración.</b>\n${esc(t||'Consulta los datos de pago en administración.')}${link()?`\n<a class="b" href="${esc(link())}" target="_blank" rel="noopener">Pagar en línea</a>`:''}</div>`;
+ return `<div class="pago"><b>Tienes 2 horas para pagar o la hora se libera. Envía el comprobante a administración.</b>\n${esc(t||'Consulta los datos de pago en administración.')}${link()?`\n<a class="b" href="${esc(link())}" target="_blank" rel="noopener">Pagar en línea</a>`:''}</div>`;
 }
 const error=e=>msg('No se pudo completar: '+(e.code||e.message));
 const escuchar=(ref,fn)=>onSnapshot(ref,s=>{fn(s.docs.map(d=>({...d.data(),id:d.id})));pintar()},error);
@@ -160,7 +160,7 @@ $('#f').onsubmit=async e=>{
    if(vencida(slots[id])){const v=writeBatch(db);v.delete(doc(db,'reservas',id));v.delete(doc(db,'slots',id));await v.commit()}
    b.set(doc(db,'slots',id),{uid:user.uid,fecha:d.fecha,creada:serverTimestamp(),...(admin&&d.convenio?{pagado:true}:{})});
    b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:d.fecha,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:admin&&d.convenio?'Convenio':'Pendiente',creada:serverTimestamp()});
-   await b.commit();tab='reservas';msg(admin&&d.convenio?'Hora reservada por convenio.':'Hora tomada. Se confirma al pagar (plazo 24 horas).');pintar();return;
+   await b.commit();tab='reservas';msg(admin&&d.convenio?'Hora reservada por convenio.':'Hora tomada. Se confirma al pagar (plazo 2 horas).');pintar();return;
   }
   e.target.reset();
  }catch(x){error(x)}
