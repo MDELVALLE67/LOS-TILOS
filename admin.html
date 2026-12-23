@@ -2533,7 +2533,7 @@ function mezclar(){
  const limpio=v=>String(v??'').replace(/[<>&"']/g,'');
  for(const x of [...res].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora)){
   const ok=x.pago==='Pagado',q=limpio(x.nombre),c=limpio(x.canchaNombre);
-  mes(x.fecha).reservas.push({online:true,fecha:dm(x.fecha),horario:x.hora+':00–'+(x.hora+1)+':00',espacio:c,quien:q,tipo:'Online',monto:x.precio,estado:ok?'ok':'alerta',est:ok?'Pagado':'Pendiente'});
+  mes(x.fecha).reservas.push({online:true,fecha:dm(x.fecha),horario:x.hora+':00–'+(x.hora+1)+':00',espacio:c,quien:q,tipo:'Online',monto:x.precio,estado:ok?'ok':'alerta',est:ok?'Pagado':x.pago});
   if(ok)mes(x.fecha).movimientos.push({online:true,fecha:dm(x.fecha),concepto:'Reserva '+c+' — '+q,cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:x.precio});
  }
  for(const g of gas)mes(g.fecha).movimientos.push({online:true,fecha:dm(g.fecha),concepto:limpio(g.detalle),cat:'Gastos',tipo:'alerta',est:'Egreso',monto:-g.monto});

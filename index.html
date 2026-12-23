@@ -21,6 +21,7 @@ button.on,form button{background:var(--v);color:#fff}
 .horas input{position:absolute;opacity:0}.horas span{display:block;text-align:center;padding:10px;border:2px solid var(--v);border-radius:6px;background:#fff;color:#14271f}
 .horas :checked+span{background:var(--v);color:#fff}.horas :focus-visible+span{outline:3px solid #e0a100}.horas :disabled+span{border-color:var(--l);color:#777;text-decoration:line-through}
 @media(max-width:600px){form>input,form>select,form>button{width:100%}}
+textarea{width:100%;font:inherit;padding:9px;min-height:90px}.pago{white-space:pre-line;background:#fff;border:2px solid var(--v);border-radius:6px;padding:12px}
 </style>
 </head>
 <body>
@@ -38,8 +39,8 @@ button.on,form button{background:var(--v);color:#fff}
  <button id="olvide">Olvidé mi clave</button>
 </section>
 <section id="app" hidden>
- <p><a href="admin.html" class="b adm">Panel de gestión</a></p>
- <nav><button data-t="reservar" class="on">Reservar</button><button data-t="reservas">Reservas</button><button data-t="canchas" class="adm">Canchas</button><button data-t="gastos" class="adm">Gastos</button><button id="salir">Salir</button></nav>
+ <p><a href="admin.html" class="b adm" hidden>Panel de gestión</a></p>
+ <nav><button data-t="reservar" class="on">Reservar</button><button data-t="reservas">Reservas</button><button data-t="canchas" class="adm" hidden>Canchas</button><button data-t="gastos" class="adm" hidden>Gastos</button><button id="salir">Salir</button></nav>
  <form id="f"></form>
  <div id="lista"></div>
 </section>
@@ -47,12 +48,11 @@ button.on,form button{background:var(--v);color:#fff}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,writeBatch,onSnapshot,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,onSnapshot,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
-// Link de cobro (Mercado Pago, Flow, etc.). Vacío = sin botón.
-const LINK_PAGO='';
+const PLAZO=24*60*60*1000;
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -62,10 +62,16 @@ const msg=t=>$('#msg').textContent=t;
 if(!firebaseConfig.apiKey){msg('Falta pegar la configuración de Firebase en index.html.');throw 0}
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
 
-let user,admin=false,tab='reservar',canchas=[],reservas=[],gastos=[],ocupadas=[],fecha=hoy(),cancha='',subs=[],subDia;
+let user,admin=false,tab='reservar',canchas=[],reservas=[],gastos=[],ocupadas=[],fecha=hoy(),cancha='',subs=[],subDia,pago={},slots={};
+const vencida=x=>x&&(x.pago||'Pendiente')==='Pendiente'&&!x.pagado&&x.creada&&Date.now()-x.creada.toMillis()>PLAZO;
+const link=()=>/^https:\/\//.test(pago.link||'')?pago.link:'';
+function datosPago(){
+ const t=[pago.transferencia&&'Transferencia:\n'+pago.transferencia,pago.otros&&'Otros medios:\n'+pago.otros].filter(Boolean).join('\n\n');
+ return `<div class="pago"><b>Tienes 24 horas para pagar o la hora se libera. Envía el comprobante a administración.</b>\n${esc(t||'Consulta los datos de pago en administración.')}${link()?`\n<a class="b" href="${esc(link())}" target="_blank" rel="noopener">Pagar en línea</a>`:''}</div>`;
+}
 const error=e=>msg('No se pudo completar: '+(e.code||e.message));
 const escuchar=(ref,fn)=>onSnapshot(ref,s=>{fn(s.docs.map(d=>({...d.data(),id:d.id})));pintar()},error);
-const dia=()=>{subDia?.();ocupadas=[];subDia=escuchar(query(collection(db,'slots'),where('fecha','==',fecha)),d=>ocupadas=d.map(x=>x.id))};
+const dia=()=>{subDia?.();ocupadas=[];subDia=escuchar(query(collection(db,'slots'),where('fecha','==',fecha)),d=>{slots=Object.fromEntries(d.map(x=>[x.id,x]));ocupadas=d.filter(x=>!vencida(x)).map(x=>x.id)})};
 
 onAuthStateChanged(auth,async u=>{
  subs.forEach(s=>s());subDia?.();subs=[];canchas=[];reservas=[];gastos=[];admin=false;tab='reservar';
@@ -74,6 +80,7 @@ onAuthStateChanged(auth,async u=>{
  try{admin=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){error(e)}
  document.querySelectorAll('.adm').forEach(b=>b.hidden=!admin);
  subs=[escuchar(collection(db,'canchas'),d=>canchas=d),
+  escuchar(collection(db,'config'),d=>pago=d.find(x=>x.id==='pago')||{}),
   escuchar(admin?collection(db,'reservas'):query(collection(db,'reservas'),where('uid','==',u.uid)),d=>reservas=d)];
  if(admin)subs.push(escuchar(collection(db,'gastos'),d=>gastos=d));
  dia();pintar();
@@ -115,6 +122,7 @@ function pintar(){
    <div class="horas">${horas.map(h=>{const no=ocupadas.includes(`${cancha}_${fecha}_${h}`)||new Date(`${fecha}T00:00`).setHours(h)<=Date.now();return `<label><input type="radio" name="hora" value="${h}" required ${no?'disabled':prev.hora==h?'checked':''}><span>${h}:00</span></label>`}).join('')}</div>
    <input name="nombre" placeholder="Nombre" value="${esc(prev.nombre??p.nombre??user.displayName)}" required>
    <input name="fono" type="tel" placeholder="Teléfono" value="${esc(prev.fono??p.fono)}" required>
+   ${admin?'<label><input type="checkbox" name="convenio"> Convenio (sin pago ni plazo)</label>':''}
    <button>Reservar hora</button>`
   :tab==='canchas'?'<input name="nombre" placeholder="Cancha" required><input name="precio" type="number" min="0" placeholder="Precio por hora" required><button>Agregar cancha</button>'
   :tab==='gastos'?'<input name="fecha" type="date" required><input name="detalle" placeholder="Detalle" required><input name="monto" type="number" min="0" placeholder="Monto" required><button>Agregar gasto</button>':'';
@@ -123,13 +131,13 @@ function pintar(){
  const borrar=id=>`<button data-del="${esc(id)}">Eliminar</button>`;
  if(tab==='reservas'){
   const suma=(a,k)=>a.reduce((s,x)=>s+Number(x[k]),0),cob=suma(reservas.filter(r=>r.pago==='Pagado'),'precio'),gas=suma(gastos,'monto');
-  l.innerHTML=(admin?`<p>Cobrado ${plata(cob)}, gastos ${plata(gas)}, saldo ${plata(cob-gas)}</p>`:'')+
+  l.innerHTML=(!admin&&reservas.some(x=>x.pago==='Pendiente')?datosPago():'')+(admin?`<p>Cobrado ${plata(cob)}, gastos ${plata(gas)}, saldo ${plata(cob-gas)}</p>`:'')+
   [...reservas].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora).map(r=>fila(
-   `${r.fecha} ${r.hora}:00, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${esc(r.fono)}, ${plata(r.precio)}, ${esc(r.pago)}`,
-   (admin&&r.pago!=='Pagado'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
-   (!admin&&r.pago!=='Pagado'&&LINK_PAGO?`<a class="b" href="${LINK_PAGO}" target="_blank" rel="noopener">Pagar</a> `:'')+
-   (admin||r.pago!=='Pagado'?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
- }else if(tab==='canchas')l.innerHTML=canchas.map(c=>fila(`${esc(c.nombre)}, ${plata(c.precio)}`,borrar(c.id))).join('');
+   `${r.fecha} ${r.hora}:00, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${esc(r.fono)}, ${plata(r.precio)}, ${vencida(r)?'Vencida':esc(r.pago)}`,
+   (admin&&r.pago==='Pendiente'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
+   (admin||r.pago==='Pendiente'?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
+ }else if(tab==='canchas')l.innerHTML=canchas.map(c=>fila(`${esc(c.nombre)}, ${plata(c.precio)}`,borrar(c.id))).join('')+
+  `<h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos de pago</button></p>`;
  else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
  else l.innerHTML=(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<p>Quincho: $45.000 por jornada. Food truck: $42.000 al mes. Consultar en administración.</p>';
 }
@@ -149,9 +157,10 @@ $('#f').onsubmit=async e=>{
    const c=canchas.find(x=>x.id===d.cancha);
    if(!c||!d.hora)return msg('No hay horas disponibles.');
    const id=`${c.id}_${d.fecha}_${d.hora}`,b=writeBatch(db);
-   b.set(doc(db,'slots',id),{uid:user.uid,fecha:d.fecha});
-   b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:d.fecha,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:'Pendiente'});
-   await b.commit();msg('Hora reservada.');return;
+   if(vencida(slots[id])){const v=writeBatch(db);v.delete(doc(db,'reservas',id));v.delete(doc(db,'slots',id));await v.commit()}
+   b.set(doc(db,'slots',id),{uid:user.uid,fecha:d.fecha,creada:serverTimestamp(),...(admin&&d.convenio?{pagado:true}:{})});
+   b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:d.fecha,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:admin&&d.convenio?'Convenio':'Pendiente',creada:serverTimestamp()});
+   await b.commit();tab='reservas';msg(admin&&d.convenio?'Hora reservada por convenio.':'Hora tomada. Se confirma al pagar (plazo 24 horas).');pintar();return;
   }
   e.target.reset();
  }catch(x){error(x)}
@@ -162,7 +171,8 @@ $('#app').onclick=async e=>{
  try{
   if(d.base)for(const [id,nombre,precio,cierre] of [['c1','Cancha 1 Norte',25000,23],['c2','Cancha 2 Sur',25000,23],['pista','Pista atlética',8000,20],['sala','Sala multiuso',15000,23]])await setDoc(doc(db,'canchas',id),{nombre,precio,cierre});
   if(d.t){tab=d.t;msg('');pintar()}
-  if(d.pagar)await updateDoc(doc(db,'reservas',d.pagar),{pago:'Pagado'});
+  if(d.pagar){const b=writeBatch(db);b.update(doc(db,'reservas',d.pagar),{pago:'Pagado'});b.set(doc(db,'slots',d.pagar),{pagado:true},{merge:true});await b.commit()}
+  if(d.guardapago){await setDoc(doc(db,'config','pago'),{transferencia:$('#ptr').value,otros:$('#pot').value,link:$('#pli').value.trim()});msg('Datos de pago guardados.')}
   if(d.anular&&confirm('¿Anular la reserva?')){const b=writeBatch(db);b.delete(doc(db,'reservas',d.anular));b.delete(doc(db,'slots',d.anular));await b.commit()}
   if(d.del&&confirm('¿Eliminar?'))await deleteDoc(doc(db,tab,d.del));
  }catch(x){error(x)}
