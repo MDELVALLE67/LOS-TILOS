@@ -63,7 +63,7 @@ form#f,#login{background:#fff;padding:12px}
 </section>
 <section id="app" hidden>
  <p><a href="admin.html" class="b adm" hidden>Panel de gestión</a></p>
- <nav><button data-t="reservar" class="on">Reservar</button><button data-t="reservas">Reservas</button><button data-t="canchas" class="adm" hidden>Canchas</button><button data-t="gastos" class="adm" hidden>Gastos</button><button id="salir">Salir</button></nav>
+ <nav><button data-t="reservar" class="on">Reservar</button><button data-t="reservas">Reservas</button><button data-t="canchas" class="adm" hidden>Canchas</button><button data-t="gastos" class="adm" hidden>Ingresos y gastos</button><button id="salir">Salir</button></nav>
  <form id="f"></form>
  <div id="lista"></div>
 </section>
@@ -167,13 +167,13 @@ function pintar(){
    ${admin?`<label><input type="checkbox" name="convenio" ${prev.convenio?'checked':''}> Convenio (sin pago ni plazo)</label><label>Repetir semanas <input name="semanas" type="number" min="1" max="26" value="${esc(prev.semanas||1)}"></label><label><input type="checkbox" name="bloquear" ${prev.bloquear?'checked':''}> Bloquear (el nombre es el motivo)</label><label><input type="checkbox" name="todo" ${prev.todo?'checked':''}> Bloquear todo el día</label>`:''}
    <button>Reservar hora</button>`
   :tab==='canchas'?'<input name="nombre" placeholder="Cancha" required><input name="precio" type="number" min="0" placeholder="Precio por hora" required><button>Agregar cancha</button>'
-  :tab==='gastos'?'<input name="fecha" type="date" required><input name="detalle" placeholder="Detalle" required><input name="monto" type="number" min="0" placeholder="Monto" required><button>Agregar gasto</button>':'';
+  :tab==='gastos'?'<select name="tipo"><option>Egreso</option><option>Ingreso</option></select><select name="cat"><option>Arriendo de cancha</option><option>Evento / torneo</option><option>Escuela deportiva</option><option>Quincho / espacios</option><option>Sponsorización</option><option>Personal</option><option>Mantención</option><option>Suministros</option><option>Otro</option></select><input name="fecha" type="date" required><input name="detalle" placeholder="Detalle" required><input name="monto" type="number" min="0" placeholder="Monto" required><button>Agregar movimiento</button>':'';
  }
  const fila=(t,b='')=>`<div class="fila"><span>${t}</span><span>${b}</span></div>`;
  const borrar=id=>`<button data-del="${esc(id)}">Eliminar</button>`;
  if(tab==='reservas'){
-  const suma=(a,k)=>a.reduce((s,x)=>s+Number(x[k]),0),delMes=a=>a.filter(x=>!mes||x.fecha.startsWith(mes)),ver=admin?delMes(reservas):reservas,cob=suma(reservas.filter(r=>r.pago==='Pagado'&&(!admin||!mes||(r.pagadoEl||r.fecha).startsWith(mes))),'precio'),gas=suma(delMes(gastos),'monto');
-  l.innerHTML=(!admin&&reservas.some(x=>x.pago==='Pendiente')?datosPago():'')+(admin?`<p><label>Mes <input type="month" id="mes" value="${mes}"></label> <button data-excel="1">Exportar a Excel</button></p><p>${mes||'Todo'}: cobrado ${plata(cob)}, gastos ${plata(gas)}, saldo ${plata(cob-gas)}</p>`:'')+
+  const suma=(a,k)=>a.reduce((s,x)=>s+Number(x[k]),0),delMes=a=>a.filter(x=>!mes||x.fecha.startsWith(mes)),ver=admin?delMes(reservas):reservas,cob=suma(reservas.filter(r=>r.pago==='Pagado'&&(!admin||!mes||(r.pagadoEl||r.fecha).startsWith(mes))),'precio'),gas=suma(delMes(gastos).filter(g=>g.tipo!=='Ingreso'),'monto'),otros=suma(delMes(gastos).filter(g=>g.tipo==='Ingreso'),'monto');
+  l.innerHTML=(!admin&&reservas.some(x=>x.pago==='Pendiente')?datosPago():'')+(admin?`<p><label>Mes <input type="month" id="mes" value="${mes}"></label> <button data-excel="1">Exportar a Excel</button></p><p>${mes||'Todo'}: cobrado por reservas ${plata(cob)}, otros ingresos ${plata(otros)}, gastos ${plata(gas)}, saldo ${plata(cob+otros-gas)}</p>`:'')+
   [...ver].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora).map(r=>fila(
    `${r.fecha} ${hr(r)}, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${r.pago==='Bloqueo'?', Bloqueado':`${esc(r.fono)}, ${plata(r.precio)}, ${vencida(r)?'Vencida':esc(r.pago)}`}${r.pagadoEl?`, pagado el ${esc(r.pagadoEl)}`:''}`,
    (admin&&r.pago==='Pendiente'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
@@ -183,7 +183,7 @@ function pintar(){
  }else if(tab==='canchas')l.innerHTML=canchas.map(c=>`<div class="fila" data-c="${esc(c.id)}"><label>Nombre <input name="n" value="${esc(c.nombre)}"></label><label>Precio $ <input name="p" type="number" min="0" value="${+c.precio}"></label><label ${c.jornada?'hidden':''}>Abre <input name="a" type="number" min="7" max="23" value="${c.abre||7}"></label><label ${c.jornada?'hidden':''}>Cierra <input name="z" type="number" min="8" max="24" value="${c.cierre||23}"></label><span><button data-editar="${esc(c.id)}">Guardar cambios</button> ${borrar(c.id)}</span></div>`).join('')+
   (canchas.some(c=>c.jornada)?'':'<p><button data-quincho="1">Agregar quincho (por jornada)</button></p>')+
   `<h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pwa" type="tel" placeholder="WhatsApp administración (569...)" value="${esc(pago.whatsapp)}"></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos de pago</button></p>`;
- else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
+ else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.tipo||'Egreso')}, ${esc(g.cat||'Otro')}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
  else l.innerHTML=calendario()+(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<h3>El complejo</h3><p>Dos canchas de fútbol con iluminación LED, camarines, baños, sala de primeros auxilios, quinchos, zona de picnic, juegos infantiles, muro de escalada, kioscos, plaza de food trucks, sombreaderos y estacionamientos para personas con discapacidad.</p><p>Quincho: $45.000 por jornada. Food truck: $42.000 al mes. Consultar en administración.</p>';
 }
 
@@ -198,7 +198,7 @@ function exportar(){
  const enMes=x=>m(x)||(mes&&x.pagadoEl?.startsWith(mes));
  const filas=[['Tipo','Fecha','Hora','Detalle','Nombre','Teléfono','Estado','Monto','Fecha pago'],
   ...reservas.filter(enMes).map(x=>['Reserva',x.fecha,hr(x),x.canchaNombre,x.nombre,x.fono,vencida(x)?'Vencida':x.pago,x.pago==='Bloqueo'?0:x.precio,x.pagadoEl||'']),
-  ...gastos.filter(m).map(x=>['Gasto',x.fecha,'',x.detalle,'','','',x.monto])];
+  ...gastos.filter(m).map(x=>[x.tipo||'Egreso',x.fecha,'',(x.cat?x.cat+': ':'')+x.detalle,'','','',x.monto])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
  a.download=`los-tilos-${mes||'todo'}.csv`;a.click();URL.revokeObjectURL(a.href);
 }

@@ -843,7 +843,7 @@ body{display:block}
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-ingreso')">Cancelar</button>
-      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-ingreso');alert('Movimiento registrado.')">Registrar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarMov()">Registrar</button>
     </div>
   </div>
 </div>
@@ -988,24 +988,14 @@ function renderEventos(p){
 }
 
 function renderFinBarras(p){
-  const ingresos=[
-    {l:'Arriendo canchas',pct:40,v:'40%',c:'#1d6fa4'},
-    {l:'Eventos / torneos',pct:20,v:'20%',c:'#2d7a4f'},
-    {l:'Publicidad y sponsors',pct:15,v:'15%',c:'#534AB7'},
-    {l:'Foodtruck / quinchos',pct:12,v:'12%',c:'#d97706'},
-    {l:'Escuelas deportivas',pct:8,v:'8%',c:'#993C1D'},
-    {l:'Otros',pct:5,v:'5%',c:'#6b7280'},
-  ];
-  const gastos=[
-    {l:'Personal (nómina)',pct:60,v:'60%',c:'#b91c1c'},
-    {l:'Mantención',pct:18,v:'18%',c:'#d97706'},
-    {l:'Suministros',pct:12,v:'12%',c:'#1d6fa4'},
-    {l:'Servicios externos',pct:6,v:'6%',c:'#2d7a4f'},
-    {l:'Administración',pct:4,v:'4%',c:'#6b7280'},
-  ];
-  const html=arr=>arr.map(d=>`<div class="fin-row"><span class="fin-label">${d.l}</span><div class="fin-bg"><div class="fin-fill" style="width:${d.pct}%;background:${d.c};"></div></div><span class="fin-val">${d.v}</span></div>`).join('');
-  document.getElementById('fin-barras-ing').innerHTML=html(ingresos);
-  document.getElementById('fin-barras-gas').innerHTML=html(gastos);
+  const html=(signo,color)=>{
+    const t={};
+    p.movimientos.filter(m=>m.monto*signo>0).forEach(m=>t[m.cat]=(t[m.cat]||0)+Math.abs(m.monto));
+    const total=Object.values(t).reduce((a,b)=>a+b,0);
+    return Object.entries(t).sort((a,b)=>b[1]-a[1]).map(([l,v])=>{const n=Math.round(v/total*100);return `<div class="fin-row"><span class="fin-label">${l}</span><div class="fin-bg"><div class="fin-fill" style="width:${n}%;background:${color};"></div></div><span class="mono">$${v.toLocaleString('es-CL')} (${n}%)</span></div>`}).join('')||'<p>Sin movimientos.</p>';
+  };
+  document.getElementById('fin-barras-ing').innerHTML=html(1,'#2d7a4f');
+  document.getElementById('fin-barras-gas').innerHTML=html(-1,'#b91c1c');
 }
 
 function renderKPIs(p){
@@ -2529,7 +2519,7 @@ renderGraficoComparativo();
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,onSnapshot,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 // MISMA CONFIGURACIÓN QUE index.html
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
 const puerta=document.getElementById('puerta'),txt=document.getElementById('pmsg');
@@ -2544,11 +2534,11 @@ function mezclar(){
  const mes=f=>DATA[f.slice(0,7)]??=nuevo(),dm=f=>f.slice(8,10)+'/'+f.slice(5,7);
  const limpio=v=>String(v??'').replace(/[<>&"']/g,'');
  for(const x of [...res].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora)){
-  const ok=x.pago==='Pagado',q=limpio(x.nombre),c=limpio(x.canchaNombre);
-  mes(x.fecha).reservas.push({online:true,fecha:dm(x.fecha),horario:x.hora+':00–'+(x.hora+1)+':00',espacio:c,quien:q,tipo:'Online',monto:x.precio,estado:ok?'ok':'alerta',est:ok?'Pagado':x.pago});
-  if(ok)mes(x.fecha).movimientos.push({online:true,fecha:dm(x.fecha),concepto:'Reserva '+c+' — '+q,cat:'Arriendos',tipo:'ok',est:'Ingreso',monto:x.precio});
+  const blo=x.pago==='Bloqueo',ok=x.pago==='Pagado',fp=x.pagadoEl||x.fecha,q=limpio(x.nombre),c=limpio(x.canchaNombre);
+  mes(x.fecha).reservas.push({online:true,fecha:dm(x.fecha),horario:x.hora+':00–'+(x.hora+1)+':00',espacio:c,quien:q,tipo:'Online',monto:blo?0:x.precio,estado:ok||blo?'ok':'alerta',est:ok?'Pagado':x.pago});
+  if(ok)mes(fp).movimientos.push({online:true,fecha:dm(fp),concepto:'Reserva '+c+' — '+q,cat:x.cancha==='quincho'?'Quincho / espacios':'Arriendo de cancha',tipo:'ok',est:'Ingreso',monto:x.precio});
  }
- for(const g of gas)mes(g.fecha).movimientos.push({online:true,fecha:dm(g.fecha),concepto:limpio(g.detalle),cat:'Gastos',tipo:'alerta',est:'Egreso',monto:-g.monto});
+ for(const g of gas){const i=g.tipo==='Ingreso';mes(g.fecha).movimientos.push({online:true,fecha:dm(g.fecha),concepto:limpio(g.detalle),cat:limpio(g.cat||'Otro'),tipo:i?'ok':'alerta',est:i?'Ingreso':'Egreso',monto:i?g.monto:-g.monto})}
  renderTodo();
  document.getElementById('hor-desde').value?renderHorario():initHorario();
  limpiar();
@@ -2572,7 +2562,7 @@ function extras(){
  const mes=(document.getElementById('fecha-desde').value||'').slice(0,7),lista=res.filter(x=>x.fecha.startsWith(mes));
  for(const c of document.querySelectorAll('#panel-resumen .kpi-card')){
   const v=c.querySelector('.kpi-value'),et=c.querySelector('.kpi-label')||c.firstElementChild;
-  if(/Visitantes|Por cobrar/i.test(et.textContent)){et.textContent='Por cobrar';v.textContent='$'+lista.filter(x=>x.pago==='Pendiente').reduce((a,x)=>a+x.precio,0).toLocaleString('es-CL')}
+  if(/Visitantes|Por cobrar/i.test(et.textContent)){et.textContent='Por cobrar';v.textContent='$'+lista.filter(x=>x.pago==='Pendiente'&&x.creada&&Date.now()-x.creada.toMillis()<=7200000).reduce((a,x)=>a+x.precio,0).toLocaleString('es-CL')}
   if(/Cobertura/i.test(et.textContent)&&!gas.some(g=>g.fecha.startsWith(mes)))v.textContent='—';
  }
  const tb=document.querySelector('#panel-resumen table tbody');
@@ -2581,6 +2571,11 @@ function extras(){
   for(const t of [x.fecha.slice(8)+'/'+x.fecha.slice(5,7)+' '+x.hora+':00',x.canchaNombre+' · '+x.nombre,x.pago])tr.insertCell().textContent=t;
   return tr}));
 }
+window.guardarMov=async()=>{
+ const m=document.getElementById('modal-ingreso'),[tipo,cat]=[...m.querySelectorAll('select')].map(e=>e.value),[fecha,detalle,monto]=[...m.querySelectorAll('input')].map(e=>e.value.trim());
+ if(!fecha||!detalle||!(+monto>0))return alert('Completa fecha, concepto y un monto mayor que 0.');
+ try{await addDoc(collection(db,'gastos'),{fecha,detalle,monto:+monto,tipo,cat});m.querySelectorAll('input').forEach(e=>e.value='');cerrarModal('modal-ingreso');alert('Movimiento registrado.')}catch(e){alert('No se guardó: '+e.code)}
+};
 function conectar(){
  for(const [fn,lista] of [['editarReserva','reservas'],['borrarReserva','reservas'],['editarMovimiento','movimientos'],['borrarMovimiento','movimientos']]){
   const original=window[fn];
