@@ -478,7 +478,7 @@ body{display:block}
             <div class="form-group"><label class="form-label">Nombre del evento</label><input class="form-input" placeholder="Ej: Torneo de fútbol amateur"></div>
             <div class="form-grid-2">
               <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input"></div>
-              <div class="form-group"><label class="form-label">Espacio</label><select class="form-select"><option>Cancha 1</option><option>Cancha 2</option><option>Ambas canchas</option><option>Pista atlética</option><option>Exteriores</option></select></div>
+              <div class="form-group"><label class="form-label">Espacio</label><select class="form-select"><option>Cancha 1</option><option>Cancha 2</option><option>Ambas canchas</option><option>Exteriores</option></select></div>
             </div>
             <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-textarea" placeholder="Número de equipos, requerimientos..."></textarea></div>
             <button class="btn btn-primary" onclick="alert('Solicitud enviada exitosamente.')">Enviar solicitud</button>
@@ -768,7 +768,7 @@ body{display:block}
       <div class="form-group"><label class="form-label">Nombre / Club solicitante</label><input class="form-input" id="res-quien" placeholder="Ej: Club Deportivo Renca"></div>
       <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input" id="res-fecha"></div>
-        <div class="form-group"><label class="form-label">Espacio</label><select class="form-select" id="res-espacio"><option>Cancha 1 (Fútbol 11)</option><option>Cancha 2 (Fútbol 11)</option><option>Pista atlética</option><option>Quincho</option></select></div>
+        <div class="form-group"><label class="form-label">Espacio</label><select class="form-select" id="res-espacio"><option>Cancha 1 (Fútbol 11)</option><option>Cancha 2 (Fútbol 11)</option><option>Quincho</option></select></div>
       </div>
       <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Hora inicio</label><select class="form-select" id="res-hora"><option>08:00</option><option>09:00</option><option>10:00</option><option>11:00</option><option>12:00</option><option>13:00</option><option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option></select></div>
@@ -801,7 +801,7 @@ body{display:block}
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-incidencia')">Cancelar</button>
-      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-incidencia');alert('Incidencia registrada.')">Registrar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarIncidencia()">Registrar</button>
     </div>
   </div>
 </div>
@@ -823,7 +823,7 @@ body{display:block}
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-personal')">Cancelar</button>
-      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-personal');alert('Personal registrado.')">Guardar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarPersonal()">Guardar</button>
     </div>
   </div>
 </div>
@@ -853,7 +853,7 @@ body{display:block}
   <div class="modal">
     <div class="modal-header"><span class="fw-500">Registrar tarea de mantención</span><button class="close-btn" onclick="cerrarModal('modal-mantencion')">×</button></div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Área / Sector</label><select class="form-select"><option>Cancha 1</option><option>Cancha 2</option><option>Pista atlética</option><option>Camarines</option><option>Enfermería</option><option>Acceso principal</option><option>Áreas verdes</option><option>Iluminación</option><option>Quincho</option></select></div>
+      <div class="form-group"><label class="form-label">Área / Sector</label><select class="form-select"><option>Cancha 1</option><option>Cancha 2</option><option>Camarines</option><option>Enfermería</option><option>Acceso principal</option><option>Áreas verdes</option><option>Iluminación</option><option>Quincho</option></select></div>
       <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-textarea" placeholder="Describe el trabajo a realizar..."></textarea></div>
       <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Prioridad</label><select class="form-select"><option>Urgente</option><option>Media</option><option>Baja</option></select></div>
@@ -863,7 +863,7 @@ body{display:block}
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline btn-sm" onclick="cerrarModal('modal-mantencion')">Cancelar</button>
-      <button class="btn btn-primary btn-sm" onclick="cerrarModal('modal-mantencion');alert('Tarea registrada.')">Guardar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarTarea()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1637,6 +1637,7 @@ function guardarDatos(){
   try{
     localStorage.setItem('tilos_data2', JSON.stringify(DATA,(k,v)=>Array.isArray(v)?v.filter(x=>!x?.online):v));
     localStorage.setItem('tilos_slots2', JSON.stringify(SLOTS_MANUALES));
+    localStorage.setItem('tilos_personal', JSON.stringify(PERSONAL));
   } catch(e){}
 }
 function cargarDatos(){
@@ -1644,6 +1645,8 @@ function cargarDatos(){
     const saved = localStorage.getItem('tilos_data2');
     if(saved){ const parsed=JSON.parse(saved); Object.assign(DATA, parsed); }
     const slots = localStorage.getItem('tilos_slots2');
+    const per = localStorage.getItem('tilos_personal');
+    if(per) setTimeout(()=>{PERSONAL.splice(0,PERSONAL.length,...JSON.parse(per));renderPersonal();});
     if(slots){ SLOTS_MANUALES.splice(0,SLOTS_MANUALES.length,...JSON.parse(slots)); }
   } catch(e){}
 }
@@ -2523,7 +2526,7 @@ import {getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection} from 'https
 // MISMA CONFIGURACIÓN QUE index.html
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
 const puerta=document.getElementById('puerta'),txt=document.getElementById('pmsg');
-const K=['tilos_data2','tilos_slots2'];
+const K=['tilos_data2','tilos_slots2','tilos_personal'];
 const local=()=>Object.fromEntries(K.map(k=>[k,localStorage.getItem(k)||'']));
 if(!firebaseConfig.apiKey){txt.textContent='Falta la configuración de Firebase.';throw 0}
 const app=initializeApp(firebaseConfig),db=getFirestore(app),ref=doc(db,'panel','estado2');
@@ -2571,6 +2574,29 @@ function extras(){
   for(const t of [x.fecha.slice(8)+'/'+x.fecha.slice(5,7)+' '+x.hora+':00',x.canchaNombre+' · '+x.nombre,x.pago])tr.insertCell().textContent=t;
   return tr}));
 }
+const form=id=>{const m=document.getElementById(id),v=q=>[...m.querySelectorAll(q)].map(e=>e.value.replace(/[<>&"']/g,'').trim());return{m,v}};
+const cerrar=(id,m)=>{guardarDatos();renderTodo();renderPersonal();m.querySelectorAll('input,textarea').forEach(e=>e.value='');cerrarModal(id);setTimeout(limpiar)};
+window.guardarIncidencia=()=>{
+ const {m,v}=form('modal-incidencia'),[tipo,sevT]=v('select'),[hora]=v('input[type=time]'),[desc,medida]=v('textarea');
+ if(!desc)return alert('Describe la incidencia.');
+ const d=new Date().toLocaleDateString('sv');
+ getPeriodo().incidencias.push({fecha:d.slice(8)+'/'+d.slice(5,7)+' '+hora,tipo,sevT,sev:sevT==='Alta'?'peligro':sevT==='Media'?'alerta':'ok',estT:'Abierta',estado:'peligro',desc,medida});
+ cerrar('modal-incidencia',m);
+};
+window.guardarPersonal=()=>{
+ const {m,v}=form('modal-personal'),[nombre,rut,inicio]=v('input'),[cargo,turno]=v('select');
+ if(!nombre)return alert('Escribe el nombre.');
+ PERSONAL.push({cargo:cargo+' — '+nombre,n:1,turno,estado:'ok',estT:'Activo',rut,inicio});
+ cerrar('modal-personal',m);
+};
+window.guardarTarea=async()=>{
+ const {m,v}=form('modal-mantencion'),[area,prioT]=v('select'),[tarea]=v('textarea'),[resp]=v('input:not([type=number]):not([type=date])'),costo=+v('input[type=number]')[0]||0;
+ if(!tarea)return alert('Describe la tarea.');
+ getPeriodo().mantencion.push({area,tarea,prioT,prio:prioT==='Urgente'?'peligro':prioT==='Media'?'alerta':'ok',estT:'Programado',estado:'info',resp,costo});
+ cerrar('modal-mantencion',m);
+ if(costo>0&&confirm('¿Este costo ya se pagó? Aceptar lo registra también como gasto en Finanzas.'))
+  try{await addDoc(collection(db,'gastos'),{fecha:new Date().toLocaleDateString('sv'),detalle:area+': '+tarea,monto:costo,tipo:'Egreso',cat:'Mantención'})}catch(e){alert('No se guardó el gasto: '+e.code)}
+};
 window.guardarMov=async()=>{
  const m=document.getElementById('modal-ingreso'),[tipo,cat]=[...m.querySelectorAll('select')].map(e=>e.value),[fecha,detalle,monto]=[...m.querySelectorAll('input')].map(e=>e.value.trim());
  if(!fecha||!detalle||!(+monto>0))return alert('Completa fecha, concepto y un monto mayor que 0.');
@@ -2581,7 +2607,10 @@ function conectar(){
   const original=window[fn];
   window[fn]=i=>{const x=getPeriodo()[lista][i];if(!x)return;if(x.online)return alert('Este registro se administra en la página principal (Reservas o Gastos).');original(i)};
  }
- for(const id of ['accesos','personal']){const p=document.getElementById('panel-'+id);if(p){for(const h of p.children)h.style.display='none';p.insertAdjacentHTML('beforeend','<p style="padding:24px">Sin registros reales todavía.</p>')}}
+ for(const [id,tb,modal] of [['accesos','tbody-incidencias','modal-incidencia'],['personal','tbody-personal','modal-personal'],['mantencion','tbody-mantencion','modal-mantencion']]){
+  const p=document.getElementById('panel-'+id),keep=[p.querySelector(`[onclick="abrirModal('${modal}')"]`).parentElement,document.getElementById(tb).closest('.card')];
+  p.querySelectorAll('*').forEach(e=>{if(!keep.some(k=>k.contains(e)||e.contains(k)))e.style.display='none'});
+ }
  document.querySelectorAll('#panel-resumen div,#panel-mantencion div').forEach(e=>{if(/^\s*(✓ Sistema operativo|⚠ 2 tareas)/.test(e.textContent)&&!e.querySelector('.kpi-card,.card'))e.style.display='none'});
  const d=new Date(),f=x=>x.toLocaleDateString('sv');
  document.getElementById('fecha-desde').value=f(new Date(d.getFullYear(),d.getMonth(),1));
@@ -2599,7 +2628,7 @@ onAuthStateChanged(getAuth(app),async u=>{
   onSnapshot(ref,s=>{
    if(s.metadata.hasPendingWrites)return;
    const n=s.data(),a=local();
-   if(n&&K.some(k=>n[k]!==a[k])){K.forEach(k=>n[k]?localStorage.setItem(k,n[k]):localStorage.removeItem(k));location.reload();return}
+   if(n&&K.some(k=>(n[k]||'')!==a[k])){K.forEach(k=>n[k]?localStorage.setItem(k,n[k]):localStorage.removeItem(k));location.reload();return}
    if(listo)return;
    listo=true;puerta.style.display='none';conectar();
    let previo=JSON.stringify(n?a:{});
