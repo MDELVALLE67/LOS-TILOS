@@ -291,7 +291,7 @@ body{display:block}
       <div class="kpi-card"><div class="kpi-label">Reservas en período</div><div class="kpi-value" id="kr-reservas">48</div><div class="kpi-sub">Total confirmadas</div><div class="kpi-delta up">↑ +12% vs mes anterior</div></div>
       <div class="kpi-card info"><div class="kpi-label">Ingresos del período</div><div class="kpi-value" id="kr-ingresos">$5.2M</div><div class="kpi-sub">Meta: $7.8M · 67%</div><div class="kpi-delta up">↑ +8% vs mes anterior</div></div>
       <div class="kpi-card alerta"><div class="kpi-label">Mantenciones pendientes</div><div class="kpi-value" id="kr-mantencion">4</div><div class="kpi-sub">2 urgentes</div><div class="kpi-delta down">↓ Requiere acción</div></div>
-      <div class="kpi-card"><div class="kpi-label">Cobertura operacional</div><div class="kpi-value" id="kr-cobertura">84%</div><div class="kpi-sub">Meta: 100%</div><div class="kpi-delta up">↑ +4% vs mes anterior</div></div>
+      <div class="kpi-card"><div class="kpi-label">Cobertura operacional</div><div class="kpi-value" id="kr-cobertura">84%</div><div class="kpi-sub">Ingresos ÷ gastos · Meta: 100%</div><div class="kpi-delta up">↑ +4% vs mes anterior</div></div>
       <div class="kpi-card"><div class="kpi-label">Visitantes en período</div><div class="kpi-value" id="kr-visitantes">3.240</div><div class="kpi-sub">Personas registradas</div><div class="kpi-delta up">↑ +6%</div></div>
       <div class="kpi-card peligro"><div class="kpi-label">Incidencias abiertas</div><div class="kpi-value" id="kr-incidencias">2</div><div class="kpi-sub">Del período</div><div class="kpi-delta down">↑ +1 vs mes anterior</div></div>
     </div>
@@ -312,12 +312,6 @@ body{display:block}
               <div class="mapa-slot-ico">⚽</div>
               <div><span class="st st-info">RESERVADO</span></div>
               <div class="mapa-slot-sub" style="color:var(--gris);">Club Renca FC · 18–20h</div>
-            </div>
-            <div class="mapa-slot" style="background:#fef3c7;border:2px solid #fcd34d;">
-              <div class="mapa-slot-title" style="color:#92400e;">Pista Atlética</div>
-              <div class="mapa-slot-ico">🏃</div>
-              <div><span class="st st-alerta">MANTENCIÓN</span></div>
-              <div class="mapa-slot-sub" style="color:var(--gris);">Pintura carriles 3–6</div>
             </div>
             <div class="mapa-slot" style="background:var(--verde-xl);border:2px solid var(--verde-l);">
               <div class="mapa-slot-title" style="color:var(--verde-m);">Quincho</div>
@@ -346,7 +340,7 @@ body{display:block}
         <div class="grid-3">
           <div style="padding:14px;background:var(--verde-xl);border-radius:8px;border-left:3px solid var(--verde-l);">
             <div style="font-size:12.5px;font-weight:600;color:var(--verde);margin-bottom:5px;">🏆 Excelencia deportiva</div>
-            <div style="font-size:11.5px;color:var(--gris);line-height:1.6;">2 canchas profesionales, pista atlética y programa formativo para niños y jóvenes de Renca.</div>
+            <div style="font-size:11.5px;color:var(--gris);line-height:1.6;">2 canchas profesionales y programa formativo para niños y jóvenes de Renca.</div>
           </div>
           <div style="padding:14px;background:#e8f0fe;border-radius:8px;border-left:3px solid #93c5fd;">
             <div style="font-size:12.5px;font-weight:600;color:#1e40af;margin-bottom:5px;">🤝 Integración comunitaria</div>
@@ -374,7 +368,7 @@ body{display:block}
   <!-- ══════════════════════════════ -->
   <div class="panel" id="panel-reservas">
     <div class="flex items-center mb-16" style="justify-content:space-between;">
-      <div><div class="section-title">Reservas y Horarios</div><div class="section-sub">Canchas, pista atlética y espacios comunes</div></div>
+      <div><div class="section-title">Reservas y Horarios</div><div class="section-sub">Canchas, quincho y espacios comunes</div></div>
       <button class="btn btn-primary" onclick="abrirModal('modal-reserva')">+ Nueva reserva</button>
     </div>
 
@@ -395,7 +389,7 @@ body{display:block}
               <select class="form-select" id="hor-espacio" onchange="renderHorario()" style="width:180px;padding:5px 10px;font-size:12px;">
                 <option value="Cancha 1">Cancha 1 — Fútbol 11</option>
                 <option value="Cancha 2">Cancha 2 — Fútbol 11</option>
-                <option value="Pista">Pista Atlética</option>
+                
                 <option value="Quincho">Quincho</option>
               </select>
             </div>
@@ -609,7 +603,7 @@ body{display:block}
       <div class="kpi-card info"><div class="kpi-label">Ingresos período</div><div class="kpi-value mono" id="fin-ingresos">$5.2M</div><div class="kpi-sub">Meta: $7.8M</div></div>
       <div class="kpi-card"><div class="kpi-label">Gastos operacionales</div><div class="kpi-value mono" id="fin-gastos">$4.1M</div><div class="kpi-sub">Presupuesto: $6.2M</div></div>
       <div class="kpi-card"><div class="kpi-label">Resultado neto</div><div class="kpi-value mono text-verde" id="fin-neto">+$1.1M</div><div class="kpi-sub">Superávit parcial</div></div>
-      <div class="kpi-card alerta"><div class="kpi-label">Cobertura operacional</div><div class="kpi-value" id="fin-cobertura">84%</div><div class="kpi-sub">Meta: 100%</div></div>
+      <div class="kpi-card alerta"><div class="kpi-label">Cobertura operacional</div><div class="kpi-value" id="fin-cobertura">84%</div><div class="kpi-sub">Ingresos ÷ gastos · Meta: 100%</div></div>
     </div>
 
     <div class="grid-2">
@@ -674,7 +668,7 @@ body{display:block}
       <button class="btn btn-primary" onclick="abrirModal('modal-mantencion')">+ Registrar tarea</button>
     </div>
 
-    <div class="alert-banner alert-warn">⚠ 2 tareas urgentes del período: luminaria Cancha 2 norte y pintura pista atlética.</div>
+    <div class="alert-banner alert-warn">⚠ 2 tareas urgentes del período: luminaria Cancha 2 norte.</div>
 
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Tareas en período</div><div class="kpi-value" id="mant-total">7</div><div class="kpi-sub">Totales registradas</div></div>
@@ -1169,7 +1163,6 @@ function renderPlanPreventivo(){
     {l:'Pasto sint. (cepillado + infill)',f:'Semanal',p:85},
     {l:'Iluminación (revisión focos)',f:'Mensual',p:60},
     {l:'Camarines (sanitización)',f:'Diario',p:100},
-    {l:'Pista atlética (marcas)',f:'Trimestral',p:80},
     {l:'Áreas verdes (riego + corte)',f:'Quincenal',p:75},
     {l:'Enfermería (stock botiquín)',f:'Mensual',p:90},
   ];
@@ -1308,7 +1301,7 @@ function editarReserva(idx){
     {id:'eq',label:'Solicitante',type:'text',val:r.quien},
     {id:'ef',label:'Fecha',type:'text',val:r.fecha},
     {id:'ehor',label:'Horario',type:'text',val:r.horario},
-    {id:'eesp',label:'Espacio',type:'select',val:r.espacio,opts:['Cancha 1 (Fútbol 11)','Cancha 2 (Fútbol 11)','Pista atlética','Quincho','C1 + C2']},
+    {id:'eesp',label:'Espacio',type:'select',val:r.espacio,opts:['Cancha 1 (Fútbol 11)','Cancha 2 (Fútbol 11)','Quincho','C1 + C2']},
     {id:'etip',label:'Tipo',type:'select',val:r.tipo,opts:['Entrenamiento','Partido amistoso','Torneo','Evento corporativo','Escuela deportiva']},
     {id:'emon',label:'Monto (CLP)',type:'number',val:r.monto},
     {id:'eest',label:'Estado',type:'select',val:r.est,opts:['Confirmado','Reservado','En revisión','Cancelado']},
@@ -1390,7 +1383,7 @@ function borrarMantencion(idx){
 function editarMantencion(idx){
   const m=getPeriodo().mantencion[idx];
   abrirModalEdicion('Editar tarea de mantención',[
-    {id:'ema',label:'Área',type:'select',val:m.area,opts:['Cancha 1','Cancha 2','Pista atlética','Camarines','Enfermería','Acceso principal','Áreas verdes','Iluminación','Quincho','Red eléctrica']},
+    {id:'ema',label:'Área',type:'select',val:m.area,opts:['Cancha 1','Cancha 2','Camarines','Enfermería','Acceso principal','Áreas verdes','Iluminación','Quincho','Red eléctrica']},
     {id:'emt',label:'Tarea',type:'text',val:m.tarea},
     {id:'emp',label:'Prioridad',type:'select',val:m.prioT,opts:['Urgente','Media','Baja']},
     {id:'emes',label:'Estado',type:'select',val:m.estT,opts:['Programado','En proceso','Pendiente','Completado']},
@@ -1418,7 +1411,7 @@ function editarEvento(idx){
   abrirModalEdicion('Editar evento',[
     {id:'eev',label:'Nombre del evento',type:'text',val:e.evento},
     {id:'eef',label:'Fecha',type:'text',val:e.fecha},
-    {id:'eee',label:'Espacio',type:'select',val:e.espacio,opts:['Cancha 1','Cancha 2','C1 + C2','Pista atlética','Exteriores']},
+    {id:'eee',label:'Espacio',type:'select',val:e.espacio,opts:['Cancha 1','Cancha 2','C1 + C2','Exteriores']},
     {id:'eest2',label:'Estado',type:'select',val:e.estT,opts:['Confirmado','En gestión','Aprobado','Exitoso','Cancelado']},
   ], ()=>{
     e.evento=document.getElementById('eev').value;
@@ -2415,7 +2408,7 @@ function editarSlotManual(idx){
   abrirModalEdicion('Editar slot de horario',[
     {id:'esf',label:'Fecha (dd/mm)',type:'text',val:s.fecha},
     {id:'esh',label:'Horario',type:'text',val:s.horario},
-    {id:'ese',label:'Espacio',type:'select',val:s.espacio,opts:['Cancha 1','Cancha 2','Pista','Quincho']},
+    {id:'ese',label:'Espacio',type:'select',val:s.espacio,opts:['Cancha 1','Cancha 2','Quincho']},
     {id:'esq',label:'Solicitante / Descripción',type:'text',val:s.quien},
     {id:'est2',label:'Tipo',type:'select',val:s.tipo,opts:['Entrenamiento','Partido amistoso','Torneo','Corporativo','Escuela deportiva','Mantención','Bloqueado']},
     {id:'esc',label:'Estado',type:'select',val:s.estado,opts:['Confirmado','Reservado','Pendiente','Mantención','Cancelado']},
@@ -2438,7 +2431,7 @@ function abrirBloqueoRapido(fecha, hora, espacio){
   abrirModalEdicion('Bloquear / Agregar evento en horario',[
     {id:'bfecha',label:'Fecha (dd/mm)',type:'text',val:fecha},
     {id:'bhora',label:'Horario (ej: 10:00–12:00)',type:'text',val:hora+'–'+(parseInt(hora)+1).toString().padStart(2,'0')+':00'},
-    {id:'besp',label:'Espacio',type:'select',val:espacio,opts:['Cancha 1','Cancha 2','Pista','Quincho']},
+    {id:'besp',label:'Espacio',type:'select',val:espacio,opts:['Cancha 1','Cancha 2','Quincho']},
     {id:'bquien',label:'Solicitante / Descripción',type:'text',val:''},
     {id:'btipo',label:'Tipo',type:'select',val:'Mantención',opts:['Entrenamiento','Partido amistoso','Torneo','Corporativo','Escuela deportiva','Mantención','Bloqueado','Reservado']},
     {id:'best',label:'Estado',type:'select',val:'Mantención',opts:['Confirmado','Reservado','Mantención','Bloqueado','Cancelado']},
