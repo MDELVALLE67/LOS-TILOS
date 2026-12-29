@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function reserva(id) { return /databases/$(database)/documents/reservas/$(id); }
+    function slot(id) { return /databases/$(database)/documents/slots/$(id); }
+
+    function vencida(r) { return r.pago == 'Pendiente' && request.time > r.creada + duration.value(2, 'h'); }
+    function finde() { return exists(/databases/$(database)/documents/config/pago) && get(/databases/$(database)/documents/config/pago).data.get('finde', false) == true; }
+    function abierto(f) { return finde() || timestamp.date(int(f.split('-')[0]), int(f.split('-')[1]), int(f.split('-')[2])).dayOfWeek() < 5; }
+    function pagado(id) { return exists(slot(id)) && get(slot(id)).data.get('pagado', false) == true; }
+
+    match /config/{id} { allow read: if signed(); allow write: if admin(); }
+    match /admins/{uid} { allow get: if signed() && request.auth.uid == uid; }
+    match /canchas/{id} { allow read: if signed(); allow write: if admin(); }
+    match /panel/{id} { allow read, write: if admin(); }
+    match /gastos/{id} { allow read, write: if admin(); }
+
+    match /slots/{id} {
+      allow read: if signed();
+      allow update: if admin();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','fecha','creada','pagado'])
+        && (admin() || !('pagado' in request.resource.data))
+        && request.resource.data.creada == request.time
+        && getAfter(reserva(id)).data.uid == request.auth.uid
+        && getAfter(reserva(id)).data.fecha == request.resource.data.fecha;
+      allow delete: if !existsAfter(reserva(id))
+        && (admin() || (signed() && resource.data.get('pagado', false) != true
+          && vencida(get(reserva(id)).data)));
+    }
+
+    match /reservas/{id} {
+      allow read: if admin() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['uid','cancha','canchaNombre','fecha','hora','nombre','fono','precio','pago','creada','email','club'])
+        && (admin() || (request.resource.data.cancha != 'quincho' && abierto(request.resource.data.fecha)))
+        && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email)
+        && request.resource.data.creada == request.time
+        && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.pago == 'Pendiente' || (admin() && request.resource.data.pago in ['Convenio','Bloqueo']))
+        && request.resource.data.hora is int
+        && request.resource.data.hora >= 7 && request.resource.data.hora <= 23
+        && request.resource.data.fecha.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && id == request.resource.data.cancha + '_' + request.resource.data.fecha + '_' + string(request.resource.data.hora)
+        && request.resource.data.precio == get(/databases/$(database)/documents/canchas/$(request.resource.data.cancha)).data.precio
+        && request.resource.data.canchaNombre == get(/databases/$(database)/documents/canchas/$(request.resource.data.cancha)).data.nombre
+        && getAfter(slot(id)).data.uid == request.auth.uid;
+      allow update: if admin();
+      allow delete: if !existsAfter(slot(id))
+        && (admin() || (signed() && !pagado(id)
+          && vencida(resource.data)));
+    }
+  }
+}

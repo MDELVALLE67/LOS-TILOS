@@ -108,6 +108,9 @@ function correo(para,asunto,mensaje){
   await new Promise(ok=>setTimeout(ok,1100));
  }).catch(()=>msg('La operación quedó guardada, pero no se pudo enviar el correo.'));
 }
+const clubes=()=>String(pago.clubes||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const torneo=f=>!admin&&!pago.finde&&[0,5,6].includes(new Date(f+'T12:00').getDay());
+const visibles=()=>admin?canchas:canchas.filter(c=>c.id!=='quincho');
 const jornada=r=>canchas.find(c=>c.id===r.cancha)?.jornada;
 const hr=r=>jornada(r)?'Jornada completa':r.hora+':00';
 const detalle=r=>`${r.canchaNombre}, ${r.fecha}, ${hr(r)}\n${r.nombre}, ${r.fono}\nValor: ${plata(r.precio)}`;
@@ -156,12 +159,13 @@ function pintar(){
  if(f.dataset.t!==tab||tab==='reservar'){
   const prev=Object.fromEntries(new FormData(f));
   f.dataset.t=tab;
-  if(!canchas.some(c=>c.id===cancha))cancha=canchas[0]?.id||'';
+  if(!visibles().some(c=>c.id===cancha))cancha=visibles()[0]?.id||'';
   let p={};try{p=JSON.parse(localStorage.getItem('perfil'))||{}}catch{}
   const horas=Array.from({length:24},(_,h)=>h).filter(h=>{const c=canchas.find(x=>x.id===cancha);return h>=(c?.abre||7)&&h<(c?.cierre||23)});
-  f.innerHTML=tab==='reservar'?`<select name="cancha">${canchas.map(c=>`<option value="${c.id}" ${c.id===cancha?'selected':''}>${esc(c.nombre)} (${plata(c.precio)})</option>`).join('')}</select>
+  f.innerHTML=tab==='reservar'?`<select name="cancha">${visibles().map(c=>`<option value="${c.id}" ${c.id===cancha?'selected':''}>${esc(c.nombre)} (${plata(c.precio)})</option>`).join('')}</select>
    <input name="fecha" type="date" min="${hoy()}" value="${fecha}" required>
-   <div class="horas">${horas.map(h=>{const no=ocupadas.includes(`${cancha}_${fecha}_${h}`)||new Date(`${fecha}T00:00`).setHours(h)<=Date.now();return `<label><input type="radio" name="hora" value="${h}" ${prev.todo?'':'required'} ${no?'disabled':prev.hora==h?'checked':''}><span>${jornada({cancha})?'Jornada completa':h+':00'}</span></label>`}).join('')}</div>
+   <div class="horas">${horas.map(h=>{const no=torneo(fecha)||ocupadas.includes(`${cancha}_${fecha}_${h}`)||new Date(`${fecha}T00:00`).setHours(h)<=Date.now();return `<label><input type="radio" name="hora" value="${h}" ${prev.todo?'':'required'} ${no?'disabled':prev.hora==h?'checked':''}><span>${jornada({cancha})?'Jornada completa':h+':00'}</span></label>`}).join('')}</div>
+   ${clubes().length?`<select name="club"><option value="">${admin?'Club (local)':'Club (opcional)'}</option>${clubes().map(x=>`<option ${prev.club===x?'selected':''}>${esc(x)}</option>`).join('')}</select>${admin?`<select name="visita"><option value="">Club visita</option>${clubes().map(x=>`<option ${prev.visita===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}`:''}
    <input name="nombre" placeholder="Nombre" value="${esc(prev.nombre??p.nombre??user.displayName)}" required>
    <input name="fono" type="tel" placeholder="Teléfono" value="${esc(prev.fono??p.fono)}" required>
    ${admin?`<label><input type="checkbox" name="convenio" ${prev.convenio?'checked':''}> Convenio (sin pago ni plazo)</label><label>Repetir semanas <input name="semanas" type="number" min="1" max="26" value="${esc(prev.semanas||1)}"></label><label><input type="checkbox" name="bloquear" ${prev.bloquear?'checked':''}> Bloquear (el nombre es el motivo)</label><label><input type="checkbox" name="todo" ${prev.todo?'checked':''}> Bloquear todo el día</label>`:''}
@@ -173,31 +177,31 @@ function pintar(){
  const borrar=id=>`<button data-del="${esc(id)}">Eliminar</button>`;
  if(tab==='reservas'){
   const suma=(a,k)=>a.reduce((s,x)=>s+Number(x[k]),0),delMes=a=>a.filter(x=>!mes||x.fecha.startsWith(mes)),ver=admin?delMes(reservas):reservas,cob=suma(reservas.filter(r=>r.pago==='Pagado'&&(!admin||!mes||(r.pagadoEl||r.fecha).startsWith(mes))),'precio'),gas=suma(delMes(gastos).filter(g=>g.tipo!=='Ingreso'),'monto'),otros=suma(delMes(gastos).filter(g=>g.tipo==='Ingreso'),'monto');
-  l.innerHTML=(admin?`<p>Cierre mensual <input type="month" id="mes" value="${hoy().slice(0,7)}"> <button data-cierre="1">Descargar ingresos (Excel)</button></p>`:'')+(!admin&&reservas.some(x=>x.pago==='Pendiente')?datosPago():'')+(admin?`<p><label>Mes <input type="month" id="mes" value="${mes}"></label> <button data-excel="1">Exportar a Excel</button></p><p>${mes||'Todo'}: cobrado por reservas ${plata(cob)}, otros ingresos ${plata(otros)}, gastos ${plata(gas)}, saldo ${plata(cob+otros-gas)}</p>`:'')+
+  l.innerHTML=(!admin&&reservas.some(x=>x.pago==='Pendiente')?datosPago():'')+(admin?`<p><label>Mes <input type="month" id="mes" value="${mes}"></label> <button data-excel="1">Exportar a Excel</button></p><p>${mes||'Todo'}: cobrado por reservas ${plata(cob)}, otros ingresos ${plata(otros)}, gastos ${plata(gas)}, saldo ${plata(cob+otros-gas)}</p>`+clubes().map(c=>{const u=ver.filter(x=>x.pago!=='Bloqueo'&&!vencida(x)&&(x.club===c||x.nombre.split(' vs ').includes(c)));return u.length?`<p>${esc(c)}: ${u.length} hora(s), pagado ${plata(suma(u.filter(x=>x.pago==='Pagado'),'precio'))}</p>`:''}).join(''):'')+
   [...ver].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora).map(r=>fila(
    `${r.fecha} ${hr(r)}, ${esc(r.canchaNombre)}, ${esc(r.nombre)} ${r.pago==='Bloqueo'?', Bloqueado':`${esc(r.fono)}, ${plata(r.precio)}, ${vencida(r)?'Vencida':esc(r.pago)}`}${r.pagadoEl?`, pagado el ${esc(r.pagadoEl)}`:''}`,
-   (admin&&r.pago==='Pendiente'?`<select name="medio" aria-label="Medio de pago"><option>Transferencia</option><option>Efectivo</option><option>Link de pago</option><option>Otro</option></select> <input name="comp" placeholder="N° comprobante" size="14"> <button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
+   (admin&&r.pago==='Pendiente'?`<button data-pagar="${esc(r.id)}">Marcar pagado</button> `:'')+
    (!admin&&CORREOS&&CORREO_ADMIN&&r.pago==='Pendiente'&&!vencida(r)?`<button data-avisar="${esc(r.id)}">Ya transferí o pagué</button> `:'')+
    (!admin&&r.pago==='Pendiente'&&!vencida(r)?whats(r):'')+
    (admin?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
  }else if(tab==='canchas')l.innerHTML=canchas.map(c=>`<div class="fila" data-c="${esc(c.id)}"><label>Nombre <input name="n" value="${esc(c.nombre)}"></label><label>Precio $ <input name="p" type="number" min="0" value="${+c.precio}"></label><label ${c.jornada?'hidden':''}>Abre <input name="a" type="number" min="7" max="23" value="${c.abre||7}"></label><label ${c.jornada?'hidden':''}>Cierra <input name="z" type="number" min="8" max="24" value="${c.cierre||23}"></label><span><button data-editar="${esc(c.id)}">Guardar cambios</button> ${borrar(c.id)}</span></div>`).join('')+
   (canchas.some(c=>c.jornada)?'':'<p><button data-quincho="1">Agregar quincho (por jornada)</button></p>')+
-  `<h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pwa" type="tel" placeholder="WhatsApp administración (569...)" value="${esc(pago.whatsapp)}"></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos de pago</button></p>`;
+  `<h3>Clubes y fin de semana</h3><p><textarea id="pcl" placeholder="Un club por línea">${esc(pago.clubes)}</textarea></p><p><label><input type="checkbox" id="pfi" ${pago.finde?'checked':''}> Permitir arriendo público viernes, sábado y domingo</label></p><h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pwa" type="tel" placeholder="WhatsApp administración (569...)" value="${esc(pago.whatsapp)}"></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos</button></p>`;
  else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.tipo||'Egreso')}, ${esc(g.cat||'Otro')}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
- else l.innerHTML=calendario()+(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<h3>El complejo</h3><p>Dos canchas de fútbol con iluminación LED, camarines, baños, sala de primeros auxilios, quinchos, zona de picnic, juegos infantiles, muro de escalada, kioscos, plaza de food trucks, sombreaderos y estacionamientos para personas con discapacidad.</p><p>Quincho: $45.000 por jornada. Food truck: $42.000 al mes. Consultar en administración.</p>';
+ else l.innerHTML=calendario()+(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<h3>El complejo</h3><p>Dos canchas de fútbol con pasto sintético, iluminación LED, 4 camarines con duchas, oficinas, baños, sala de primeros auxilios, quinchos, zona de picnic, juegos infantiles, muro de escalada, kioscos, plaza de food trucks, sombreaderos y estacionamientos para personas con discapacidad.</p><p>Quincho: consultar en administración. Food truck: $42.000 al mes. Consultar en administración.</p>';
 }
 
 function calendario(){
  const c=canchas.find(x=>x.id===cancha);if(!c)return '';
  const dias=Array.from({length:7},(_,i)=>mas(semana,i)),horas=Array.from({length:24},(_,h)=>h).filter(h=>h>=(c.abre||7)&&h<(c.cierre||23));
- return `<h3>Disponibilidad semanal: ${esc(c.nombre)}</h3><p><button data-mueve="-7" ${semana<=hoy()?'disabled':''}>Semana anterior</button> <button data-mueve="7">Semana siguiente</button></p><div class="semana"><table><tr><th></th>${dias.map(x=>`<th>${new Date(x+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric'})}</th>`).join('')}</tr>${horas.map(h=>`<tr><th>${c.jornada?'Jornada':h+':00'}</th>${dias.map(x=>{const no=ocupadas.includes(`${c.id}_${x}_${h}`)||new Date(x+'T00:00').setHours(h)<=Date.now();return `<td><button data-celda="${x}|${h}" ${no?'disabled':''}>${no?'—':'Libre'}</button></td>`}).join('')}</tr>`).join('')}</table></div>`;
+ return `<h3>Disponibilidad semanal: ${esc(c.nombre)}</h3><p><button data-mueve="-7" ${semana<=hoy()?'disabled':''}>Semana anterior</button> <button data-mueve="7">Semana siguiente</button></p><div class="semana"><table><tr><th></th>${dias.map(x=>`<th>${new Date(x+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric'})}</th>`).join('')}</tr>${horas.map(h=>`<tr><th>${c.jornada?'Jornada':h+':00'}</th>${dias.map(x=>{const no=torneo(x)||ocupadas.includes(`${c.id}_${x}_${h}`)||new Date(x+'T00:00').setHours(h)<=Date.now();return `<td><button data-celda="${x}|${h}" ${no?'disabled':''}>${torneo(x)?'Torneo':no?'—':'Libre'}</button></td>`}).join('')}</tr>`).join('')}</table></div>`;
 }
 function exportar(){
  const q=v=>{let t=String(v??'');if(/^[=@]|^[+-](?!\d)/.test(t))t="'"+t;return `"${t.replace(/"/g,'""')}"`};
  const m=x=>!mes||x.fecha.startsWith(mes);
  const enMes=x=>m(x)||(mes&&x.pagadoEl?.startsWith(mes));
- const filas=[['Tipo','Fecha','Hora','Detalle','Nombre','Teléfono','Estado','Monto','Fecha pago'],
-  ...reservas.filter(enMes).map(x=>['Reserva',x.fecha,hr(x),x.canchaNombre,x.nombre,x.fono,vencida(x)?'Vencida':x.pago,x.pago==='Bloqueo'?0:x.precio,x.pagadoEl||'']),
+ const filas=[['Tipo','Fecha','Hora','Detalle','Nombre','Teléfono','Estado','Monto','Fecha pago','Club'],
+  ...reservas.filter(enMes).map(x=>['Reserva',x.fecha,hr(x),x.canchaNombre,x.nombre,x.fono,vencida(x)?'Vencida':x.pago,x.pago==='Bloqueo'?0:x.precio,x.pagadoEl||'',x.club||'']),
   ...gastos.filter(m).map(x=>[x.tipo||'Egreso',x.fecha,'',(x.cat?x.cat+': ':'')+x.detalle,'','','',x.monto])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
  a.download=`los-tilos-${mes||'todo'}.csv`;a.click();URL.revokeObjectURL(a.href);
@@ -210,7 +214,7 @@ async function tomar(c,d,dia){
  }
  const b=writeBatch(db);
  b.set(doc(db,'slots',id),{uid:user.uid,fecha:dia,creada:serverTimestamp(),...(conv?{pagado:true}:{})});
- b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:dia,hora:+d.hora,nombre:d.nombre,fono:d.fono,precio:c.precio,pago:admin&&d.bloquear||admin&&d.todo?'Bloqueo':conv?'Convenio':'Pendiente',creada:serverTimestamp(),...(CORREOS?{email:user.email}:{})});
+ b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:dia,hora:+d.hora,nombre:d.club&&d.visita&&!d.bloquear&&!d.todo?`${d.club} vs ${d.visita}`:d.nombre,fono:d.fono,precio:c.precio,...(d.club&&!d.bloquear&&!d.todo?{club:d.club}:{}),pago:admin&&d.bloquear||admin&&d.todo?'Bloqueo':conv?'Convenio':'Pendiente',creada:serverTimestamp(),...(CORREOS?{email:user.email}:{})});
  await b.commit();return true;
 }
 $('#lista').onchange=e=>{if(e.target.id==='mes'){mes=e.target.value;pintar()}};
@@ -260,21 +264,13 @@ $('#app').onclick=async e=>{
   if(d.celda){const [x,h]=d.celda.split('|');fecha=x;pintar();const o=$(`#f [name=hora][value="${h}"]`);if(o){o.checked=true;$('#f').scrollIntoView({behavior:'smooth'})}}
   if(d.excel)exportar();
   if(d.quincho){await setDoc(doc(db,'canchas','quincho'),{nombre:'Quincho',precio:45000,abre:9,cierre:10,jornada:true});msg('Quincho agregado.')}
-  if(d.cierre){const mes=$('#mes').value;
-   const filas=reservas.filter(x=>x.pago==='Pagado'&&(x.pagadoEl||x.fecha).startsWith(mes)).sort((a,b)=>(a.pagadoEl||a.fecha).localeCompare(b.pagadoEl||b.fecha));
-   if(!filas.length)return msg('No hay pagos en ese mes.');
-   const celda=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return `"${t.replace(/"/g,'""')}"`};
-   const csv=[['Fecha de pago','Medio','N° comprobante','Cliente','Teléfono','Espacio','Fecha de uso','Hora','Monto'],
-    ...filas.map(x=>[x.pagadoEl,x.medio,x.comprobante,x.nombre,x.fono,x.canchaNombre,x.fecha,x.hora+':00',x.precio]),
-    ['TOTAL','','','','','','','',filas.reduce((a,x)=>a+Number(x.precio),0)]].map(f=>f.map(celda).join(';')).join('\r\n');
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download=`ingresos-${mes}.csv`;a.click();URL.revokeObjectURL(a.href)}
-  if(d.pagar){const b=writeBatch(db);b.update(doc(db,'reservas',d.pagar),{pago:'Pagado',pagadoEl:hoy(),medio:e.target.parentElement.querySelector('[name=medio]').value,comprobante:e.target.parentElement.querySelector('[name=comp]').value.trim()});b.set(doc(db,'slots',d.pagar),{pagado:true},{merge:true});await b.commit();
+  if(d.pagar){const b=writeBatch(db);b.update(doc(db,'reservas',d.pagar),{pago:'Pagado',pagadoEl:hoy()});b.set(doc(db,'slots',d.pagar),{pagado:true},{merge:true});await b.commit();
    const x=reservas.find(y=>y.id===d.pagar);if(x)correo(x.email,'Pago confirmado',`${detalle(x)}\n\nTu reserva está pagada y confirmada.`)}
   if(d.avisar){const x=reservas.find(y=>y.id===d.avisar);if(x&&confirm('¿Avisar a administración que ya pagaste?')){e.target.disabled=true;msg('Aviso enviado. Envía el comprobante; la reserva se confirma cuando administración la marque pagada.');correo(CORREO_ADMIN,'Aviso de transferencia o pago',`${detalle(x)}\n${user.email}\nRevisar el abono y marcar como pagado.`)}}
   if(d.editar){const q=n=>e.target.closest('[data-c]').querySelector(`[name=${n}]`).value.trim(),x={nombre:q('n'),precio:+q('p'),abre:+q('a'),cierre:+q('z')};
    if(!x.nombre||q('p')===''||x.precio<0||x.abre<7||x.cierre>24||x.cierre<=x.abre)return msg('Revisa los datos: horario entre 7 y 24.');
    await updateDoc(doc(db,'canchas',d.editar),x);msg('Cambios guardados.')}
-  if(d.guardapago){await setDoc(doc(db,'config','pago'),{transferencia:$('#ptr').value,otros:$('#pot').value,link:$('#pli').value.trim(),whatsapp:$('#pwa').value.trim()});msg('Datos de pago guardados.')}
+  if(d.guardapago){await setDoc(doc(db,'config','pago'),{transferencia:$('#ptr').value,otros:$('#pot').value,link:$('#pli').value.trim(),whatsapp:$('#pwa').value.trim(),clubes:$('#pcl').value,finde:$('#pfi').checked});msg('Datos de pago guardados.')}
   if(d.anular&&confirm('¿Anular la reserva?')){const b=writeBatch(db);b.delete(doc(db,'reservas',d.anular));b.delete(doc(db,'slots',d.anular));await b.commit()}
   if(d.del&&confirm('¿Eliminar?'))await deleteDoc(doc(db,tab,d.del));
  }catch(x){error(x)}
