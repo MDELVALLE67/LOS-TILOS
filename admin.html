@@ -2541,8 +2541,8 @@ function limpiar(){
  const hoy=new Date().toLocaleDateString('sv'),h=new Date().getHours();
  document.querySelectorAll('.mapa-slot').forEach(m=>{
   const t=m.querySelector('.mapa-slot-title').textContent.toLowerCase().trim();
-  const o=res.find(x=>x.fecha===hoy&&x.hora===h&&x.canchaNombre.toLowerCase().startsWith(t));
-  const prox=res.filter(x=>x.fecha===hoy&&x.hora>h&&x.canchaNombre.toLowerCase().startsWith(t)).sort((a,b)=>a.hora-b.hora)[0];
+  const o=res.find(x=>x.fecha===hoy&&x.hora===h&&x.cancha===({'cancha 1':'c1','cancha 2':'c2'}[t]||t));
+  const prox=res.filter(x=>x.fecha===hoy&&x.hora>h&&x.cancha===({'cancha 1':'c1','cancha 2':'c2'}[t]||t)).sort((a,b)=>a.hora-b.hora)[0];
   m.querySelector('.st').textContent=o?'RESERVADO':prox?'LIBRE HASTA LAS '+prox.hora+':00':'LIBRE';
   m.querySelector('.st').className='st st-ok';
   m.style.background='#fff';m.style.borderColor='#cfdad4';m.querySelector('.mapa-slot-title').style.color='inherit';
