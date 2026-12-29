@@ -239,6 +239,7 @@ body{display:block}
   <button class="nav-item" onclick="showPanel('kpis',this)"><span class="nav-icon">📊</span>KPIs y Métricas</button>
   <div class="sidebar-footer">v2.1 · Sistema administrativo interno<br>Complejo Deportivo Los Tilos<br>
     <button onclick="if(confirm('¿Limpiar todos los datos guardados?')){localStorage.clear();location.reload();}" style="margin-top:7px;padding:3px 10px;font-size:10px;border:1px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.4);border-radius:4px;cursor:pointer;font-family:inherit;">Resetear datos</button>
+    <button onclick="respaldar()" style="margin-top:6px;padding:6px 10px;cursor:pointer;">Descargar respaldo</button>
   </div>
 </aside>
 
@@ -1008,18 +1009,13 @@ function renderKPIs(p){
   const ocupPct = Math.min(99, Math.round(p.reservas.length * 4));
 
   const kOp=[
-    {dot: ocupPct>=75?'#4caf78':'#d97706', l:'Ocupación de canchas', v:ocupPct+'%', meta:'Meta: 75% · '+(ocupPct>=75?'✓ OK':'⚠ Bajo')},
-    {dot:'#4caf78', l:'Satisfacción usuarios', v:'4.3/5', meta:'Meta: 4.0 · ✓ OK'},
-    {dot:'#d97706', l:'Tiempo resp. incidencias', v:'4.2 hrs', meta:'Meta: <2 hrs · ✗ Mejorar'},
     {dot: mantPct>=90?'#4caf78':'#d97706', l:'Mantenciones en plazo', v:mantPct+'%', meta:'Meta: 90% · '+(mantPct>=90?'✓ OK':'⚠ Mejorar')},
     {dot: asistProm>=80?'#4caf78':'#d97706', l:'Asistencia escuelas dep.', v:asistProm+'%', meta:'Meta: 80% · '+(asistProm>=80?'✓ OK':'⚠ Bajo')},
   ];
   const kFin=[
     {dot: cob>=100?'#4caf78':'#d97706', l:'Cobertura operacional', v:cob+'%', meta:'Meta: 100% · '+(cob>=100?'✓ Alcanzada':cob>=80?'En progreso':'✗ Déficit')},
-    {dot:'#4caf78', l:'Ingresos propios / total', v:'100%', meta:'Meta: 70% · ✓ OK'},
     {dot: resPagadas>=95?'#4caf78':'#d97706', l:'Reservas pagadas', v:resPagadas+'%', meta:'Meta: 95% · '+(resPagadas>=95?'✓ OK':'⚠ Mejorar')},
     {dot: mantPctIng<=15?'#4caf78':'#d97706', l:'Costo mant. / ingreso', v:mantPctIng+'%', meta:'Meta: <15% · '+(mantPctIng<=15?'✓ OK':'⚠ Alto')},
-    {dot: sponsors>=5?'#4caf78':'#1d6fa4', l:'Contratos sponsor activos', v:sponsors, meta:'Meta: 5 · '+(sponsors>=5?'✓ OK':'En gestión')},
   ];
   const html=arr=>arr.map(k=>`<div class="kpi-ind"><div class="kpi-ind-dot" style="background:${k.dot};"></div><div class="kpi-ind-label">${k.l}</div><div><div class="kpi-ind-val">${k.v}</div><div class="kpi-ind-meta">${k.meta}</div></div></div>`).join('');
   document.getElementById('kpi-op').innerHTML=html(kOp);
@@ -1039,13 +1035,13 @@ function renderResumenEjecutivo(p){
     <strong>Complejo Deportivo Los Tilos — Resumen ejecutivo</strong><br>
     Período analizado: ${periodo}<br><br>
     <strong>Reservas:</strong> ${p.reservas.length} reservas confirmadas en el período.
-    El espacio con mayor demanda fue la Cancha 1 con un 40% de las reservas.<br>
+    <br>
     <strong>Financiero:</strong> Ingresos totales del período: ${fmt(ing)}. Gastos operacionales: ${fmt(gas)}.
-    Resultado neto: ${ing>gas?'+':''} ${fmt(ing-gas)}. Cobertura operacional: ${Math.round((ing/gas)*100)}%
+    Resultado neto: ${ing>gas?'+':''} ${fmt(ing-gas)}. Cobertura operacional: ${gas?Math.round(ing/gas*100)+'%':'—'}
     ${ing>gas?'(superávit — reinversión recomendada)':'(déficit — requiere acción comercial)'}.<br>
     <strong>Seguridad:</strong> ${p.incidencias.length} incidencias registradas, ${p.incidencias.filter(i=>i.estado!='ok').length} pendientes de cierre.<br>
     <strong>Mantención:</strong> ${p.mantencion.length} tareas registradas, ${p.mantencion.filter(m=>m.prio=='peligro').length} con prioridad urgente.<br>
-    <strong>Personal:</strong> Dotación actual 14/15. Vacantes: Enfermero/a (urgente), Monitor deportivo.<br>
+    <strong>Personal:</strong> ${PERSONAL.reduce((a,x)=>a+(+x.n||0),0)} persona(s) registrada(s).<br>
     <strong>Tendencia financiera:</strong> ${tendIng}. ${pAnt ? 'Ingresos período anterior: '+fmt(ingAnt)+'.' : ''}<br>
   `;
 }
@@ -1168,8 +1164,7 @@ function renderPlanPreventivo(){
   ];
   const c=document.getElementById('plan-prev');
   if(c)c.innerHTML=items.map(i=>`
-    <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>${i.l}</span><span class="mono">${i.f}</span></div>
-    <div class="prog-bg"><div class="prog-fill" style="width:${i.p}%;background:${i.p>=90?'var(--verde-l)':i.p>=60?'var(--alerta)':'var(--peligro)'};"></div></div></div>`).join('');
+    <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>${i.l}</span><span class="mono">${i.f}</span></div></div>`).join('');
 }
 
 // ─── EXPORTAR EXCEL ───
@@ -1186,7 +1181,7 @@ function exportarExcel(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdMant),'Mantención');
   const ing=p.movimientos.filter(m=>m.monto>0).reduce((a,b)=>a+b.monto,0);
   const gas=Math.abs(p.movimientos.filter(m=>m.monto<0).reduce((a,b)=>a+b.monto,0));
-  const wdKpi=[['KPI','Valor','Meta'],['Reservas en período',p.reservas.length,'—'],['Ingresos CLP',ing,'7800000'],['Gastos CLP',gas,'6200000'],['Resultado neto',ing-gas,'0'],['Cobertura %',Math.round((ing/gas)*100),'100'],['Incidencias',p.incidencias.length,'0'],['Mantenciones urgentes',p.mantencion.filter(m=>m.prio=='peligro').length,'0']];
+  const wdKpi=[['KPI','Valor','Meta'],['Reservas en período',p.reservas.length,'—'],['Ingresos CLP',ing,'—'],['Gastos CLP',gas,'—'],['Resultado neto',ing-gas,'0'],['Cobertura %',Math.round((ing/gas)*100),'100'],['Incidencias',p.incidencias.length,'0'],['Mantenciones urgentes',p.mantencion.filter(m=>m.prio=='peligro').length,'0']];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wdKpi),'KPIs');
   XLSX.writeFile(wb,'LosTimlos_'+periodoActual+'.xlsx');
 }
@@ -2515,7 +2510,7 @@ renderGraficoComparativo();
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,getDocs,setDoc,addDoc,onSnapshot,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 // MISMA CONFIGURACIÓN QUE index.html
 const firebaseConfig={apiKey:"AIzaSyDGzam05bw0mOfELPCMdgbAcwrxL1W3RNo",authDomain:"complejo-depor-los-tilos-renca.firebaseapp.com",projectId:"complejo-depor-los-tilos-renca",storageBucket:"complejo-depor-los-tilos-renca.firebasestorage.app",messagingSenderId:"527900930978",appId:"1:527900930978:web:caa0714e397610de2bb8fb"};
 const puerta=document.getElementById('puerta'),txt=document.getElementById('pmsg');
@@ -2589,6 +2584,14 @@ window.guardarTarea=async()=>{
  cerrar('modal-mantencion',m);
  if(costo>0&&confirm('¿Este costo ya se pagó? Aceptar lo registra también como gasto en Finanzas.'))
   try{await addDoc(collection(db,'gastos'),{fecha:new Date().toLocaleDateString('sv'),detalle:area+': '+tarea,monto:costo,tipo:'Egreso',cat:'Mantención'})}catch(e){alert('No se guardó el gasto: '+e.code)}
+};
+window.respaldar=async()=>{
+ try{
+  const x={fecha:new Date().toISOString(),panel:DATA,personal:PERSONAL,horario:SLOTS_MANUALES};
+  for(const c of ['reservas','gastos','canchas','config'])x[c]=(await getDocs(collection(db,c))).docs.map(d=>({id:d.id,...d.data()}));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(x,null,1)],{type:'application/json'}));
+  a.download='respaldo-los-tilos-'+new Date().toLocaleDateString('sv')+'.json';a.click();URL.revokeObjectURL(a.href);
+ }catch(e){alert('No se pudo respaldar: '+(e.code||e.message))}
 };
 window.guardarMov=async()=>{
  const m=document.getElementById('modal-ingreso'),[tipo,cat]=[...m.querySelectorAll('select')].map(e=>e.value),[fecha,detalle,monto]=[...m.querySelectorAll('input')].map(e=>e.value.trim());
