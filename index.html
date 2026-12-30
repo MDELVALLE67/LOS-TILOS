@@ -108,6 +108,36 @@ function correo(para,asunto,mensaje){
   await new Promise(ok=>setTimeout(ok,1100));
  }).catch(()=>msg('La operación quedó guardada, pero no se pudo enviar el correo.'));
 }
+let programa=[],nuevos=[],pegado='';
+const publicar=l=>setDoc(doc(db,'config','programa'),{partidos:l.filter(x=>x.fecha>=hoy()).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora-b.hora)});
+const agregar=()=>nuevos.length?publicar([...programa.filter(x=>!nuevos.some(n=>n.id===x.id)),...nuevos.splice(0)]):null;
+const dmy=f=>f.split('-').reverse().join('-');
+const linea=p=>`${dmy(p.fecha)} ${p.hora}:00, ${canchas.find(c=>c.id===p.cancha)?.nombre||p.cancha}: ${p.nombre}`;
+function fixtureHtml(){
+ const l=programa.filter(x=>x.fecha>=hoy()).slice(0,30);if(!l.length)return '';
+ const semana7=l.filter(x=>x.fecha<=mas(hoy(),6));
+ return `<h3>Programación del campeonato</h3>`+(admin&&semana7.length?`<p><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Programación Los Tilos\n'+semana7.map(linea).join('\n'))}">Compartir semana por WhatsApp</a></p>`:'')+l.map(p=>`<div class="fila"><span>${esc(linea(p))}</span>${admin&&p.id.startsWith('ext_')?`<span><button data-quitar="${esc(p.id)}">Quitar</button></span>`:''}</div>`).join('');
+}
+async function cargarFixture(){
+ const errores=[],partidos=[];
+ pegado.split('\n').map(x=>x.trim()).filter(Boolean).forEach((t,i)=>{
+  const [f,h,n,local,visita]=t.split(/\t|;/).map(x=>x.trim());
+  if(i===0&&/fecha/i.test(f))return;
+  const m=/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(f),hora=parseInt(h),k=/^(?:(?:los )?tilos\D*)?([12])$/i.exec(n||''),c=k&&canchas.find(x=>x.id==='c'+k[1]),fuera=!k&&/\D/.test(n||''),iso=m&&`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  if(!iso||isNaN(new Date(iso+'T12:00'))||!(hora>=7&&hora<=23)||!(c||fuera)||!local||!visita)errores.push(i+1);
+  else partidos.push({c,sede:n,iso,hora,local,visita});
+ });
+ if(errores.length)return msg('Revisa las filas: '+errores.join(', ')+'. No se cargó nada.');
+ if(!partidos.length||!confirm(`¿Cargar ${partidos.length} partido(s)?`))return;
+ const no=[];let ok=0;
+ msg('Cargando, no cierres la página...');
+ for(const p of partidos){
+  if(!p.c){nuevos.push({id:`ext_${p.iso}_${p.hora}_${p.sede}_${p.local}`,fecha:p.iso,hora:p.hora,cancha:p.sede,nombre:`${p.local} vs ${p.visita}`});ok++;continue}
+  if(await tomar(p.c,{convenio:'on',club:p.local,visita:p.visita,hora:p.hora,nombre:'',fono:''},p.iso))ok++;else no.push(`${dmy(p.iso)} ${p.hora}:00`);
+ }
+ await agregar();pegado='';pintar();
+ msg(`${ok} partido(s) cargados.${no.length?' Horas ya ocupadas: '+no.join(', '):''}`);
+}
 const clubes=()=>String(pago.clubes||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const torneo=f=>!admin&&!pago.finde&&[0,5,6].includes(new Date(f+'T12:00').getDay());
 const visibles=()=>admin?canchas:canchas.filter(c=>c.id!=='quincho');
@@ -125,7 +155,7 @@ onAuthStateChanged(auth,async u=>{
  try{admin=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){error(e)}
  document.querySelectorAll('.adm').forEach(b=>b.hidden=!admin);
  subs=[escuchar(collection(db,'canchas'),d=>canchas=d),
-  escuchar(collection(db,'config'),d=>pago=d.find(x=>x.id==='pago')||{}),
+  escuchar(collection(db,'config'),d=>{pago=d.find(x=>x.id==='pago')||{};programa=d.find(x=>x.id==='programa')?.partidos||[]}),
   escuchar(admin?collection(db,'reservas'):query(collection(db,'reservas'),where('uid','==',u.uid)),d=>reservas=d)];
  if(admin)subs.push(escuchar(collection(db,'gastos'),d=>gastos=d));
  dia();pintar();
@@ -186,9 +216,9 @@ function pintar(){
    (admin?`<button data-anular="${esc(r.id)}">Anular</button>`:''))).join('')||'<p>Sin reservas.</p>';
  }else if(tab==='canchas')l.innerHTML=canchas.map(c=>`<div class="fila" data-c="${esc(c.id)}"><label>Nombre <input name="n" value="${esc(c.nombre)}"></label><label>Precio $ <input name="p" type="number" min="0" value="${+c.precio}"></label><label ${c.jornada?'hidden':''}>Abre <input name="a" type="number" min="7" max="23" value="${c.abre||7}"></label><label ${c.jornada?'hidden':''}>Cierra <input name="z" type="number" min="8" max="24" value="${c.cierre||23}"></label><span><button data-editar="${esc(c.id)}">Guardar cambios</button> ${borrar(c.id)}</span></div>`).join('')+
   (canchas.some(c=>c.jornada)?'':'<p><button data-quincho="1">Agregar quincho (por jornada)</button></p>')+
-  `<h3>Clubes y fin de semana</h3><p><textarea id="pcl" placeholder="Un club por línea">${esc(pago.clubes)}</textarea></p><p><label><input type="checkbox" id="pfi" ${pago.finde?'checked':''}> Permitir arriendo público viernes, sábado y domingo</label></p><h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pwa" type="tel" placeholder="WhatsApp administración (569...)" value="${esc(pago.whatsapp)}"></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos</button></p>`;
+  `<h3>Cargar fixture</h3><p>Copia desde Excel las columnas Fecha (dd-mm-aaaa), Hora, Cancha (1 o 2 en Los Tilos, o el nombre de otra cancha), Local, Visita y pégalas aquí.</p><p><textarea id="pfx">${esc(pegado)}</textarea></p><p><button data-fixture="1">Cargar partidos</button></p><h3>Clubes y fin de semana</h3><p><textarea id="pcl" placeholder="Un club por línea">${esc(pago.clubes)}</textarea></p><p><label><input type="checkbox" id="pfi" ${pago.finde?'checked':''}> Permitir arriendo público viernes, sábado y domingo</label></p><h3>Datos de pago que ven los usuarios</h3><p><textarea id="ptr" placeholder="Transferencia: banco, tipo de cuenta, número, titular, RUT, correo">${esc(pago.transferencia)}</textarea></p><p><textarea id="pot" placeholder="Otros medios de pago">${esc(pago.otros)}</textarea></p><p><input id="pwa" type="tel" placeholder="WhatsApp administración (569...)" value="${esc(pago.whatsapp)}"></p><p><input id="pli" placeholder="Link de pago https:// (opcional)" value="${esc(pago.link)}"> <button data-guardapago="1">Guardar datos</button></p>`;
  else if(tab==='gastos')l.innerHTML=gastos.map(g=>fila(`${esc(g.fecha)}, ${esc(g.tipo||'Egreso')}, ${esc(g.cat||'Otro')}, ${esc(g.detalle)}, ${plata(g.monto)}`,borrar(g.id))).join('');
- else l.innerHTML=calendario()+(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<h3>El complejo</h3><p>Dos canchas de fútbol con pasto sintético, iluminación LED, 4 camarines con duchas, oficinas, baños, sala de primeros auxilios, quinchos, zona de picnic, juegos infantiles, muro de escalada, kioscos, plaza de food trucks, sombreaderos y estacionamientos para personas con discapacidad.</p><p>Quincho: consultar en administración. Food truck: $42.000 al mes. Consultar en administración.</p>';
+ else l.innerHTML=fixtureHtml()+calendario()+(canchas.length?'':'<p>Aún no hay canchas disponibles.</p>')+(admin&&!canchas.length?'<button data-base="1">Cargar espacios oficiales</button>':'')+'<h3>El complejo</h3><p>Dos canchas de fútbol con pasto sintético, iluminación LED, 4 camarines con duchas, oficinas, baños, sala de primeros auxilios, quinchos, zona de picnic, juegos infantiles, muro de escalada, kioscos, plaza de food trucks, sombreaderos y estacionamientos para personas con discapacidad.</p><p>Quincho: consultar en administración. Food truck: $42.000 al mes. Consultar en administración.</p>';
 }
 
 function calendario(){
@@ -215,8 +245,11 @@ async function tomar(c,d,dia){
  const b=writeBatch(db);
  b.set(doc(db,'slots',id),{uid:user.uid,fecha:dia,creada:serverTimestamp(),...(conv?{pagado:true}:{})});
  b.set(doc(db,'reservas',id),{uid:user.uid,cancha:c.id,canchaNombre:c.nombre,fecha:dia,hora:+d.hora,nombre:d.club&&d.visita&&!d.bloquear&&!d.todo?`${d.club} vs ${d.visita}`:d.nombre,fono:d.fono,precio:c.precio,...(d.club&&!d.bloquear&&!d.todo?{club:d.club}:{}),pago:admin&&d.bloquear||admin&&d.todo?'Bloqueo':conv?'Convenio':'Pendiente',creada:serverTimestamp(),...(CORREOS?{email:user.email}:{})});
- await b.commit();return true;
+ await b.commit();
+ if(conv&&d.club&&d.visita&&!d.bloquear&&!d.todo)nuevos.push({id,fecha:dia,hora:+d.hora,cancha:c.id,nombre:`${d.club} vs ${d.visita}`});
+ return true;
 }
+$('#lista').oninput=e=>{if(e.target.id==='pfx')pegado=e.target.value};
 $('#lista').onchange=e=>{if(e.target.id==='mes'){mes=e.target.value;pintar()}};
 
 $('#f').onchange=e=>{
@@ -243,6 +276,7 @@ $('#f').onsubmit=async e=>{
     total++;
     if(await tomar(c,{...d,hora:h},x))hechas++;else no.push(`${x} ${h}:00`);
    }}
+   await agregar();
    if(!hechas)return msg(total?'Esa hora ya está ocupada.':'No hay horas disponibles.');
    if(!blo){
     const info=detalle({...d,canchaNombre:c.nombre,precio:c.precio}),nota=conv?`Reserva por convenio, ${hechas} semana(s).`:`Tienes 2 horas para pagar o la hora se libera.`;
@@ -263,6 +297,8 @@ $('#app').onclick=async e=>{
   if(d.mueve){semana=mas(semana,+d.mueve);if(semana<hoy())semana=hoy();fecha=semana;dia();pintar()}
   if(d.celda){const [x,h]=d.celda.split('|');fecha=x;pintar();const o=$(`#f [name=hora][value="${h}"]`);if(o){o.checked=true;$('#f').scrollIntoView({behavior:'smooth'})}}
   if(d.excel)exportar();
+  if(d.quitar&&confirm('¿Quitar el partido?'))await publicar(programa.filter(x=>x.id!==d.quitar));
+  if(d.fixture){e.target.disabled=true;await cargarFixture();e.target.disabled=false}
   if(d.quincho){await setDoc(doc(db,'canchas','quincho'),{nombre:'Quincho',precio:45000,abre:9,cierre:10,jornada:true});msg('Quincho agregado.')}
   if(d.pagar){const b=writeBatch(db);b.update(doc(db,'reservas',d.pagar),{pago:'Pagado',pagadoEl:hoy()});b.set(doc(db,'slots',d.pagar),{pagado:true},{merge:true});await b.commit();
    const x=reservas.find(y=>y.id===d.pagar);if(x)correo(x.email,'Pago confirmado',`${detalle(x)}\n\nTu reserva está pagada y confirmada.`)}
@@ -271,7 +307,7 @@ $('#app').onclick=async e=>{
    if(!x.nombre||q('p')===''||x.precio<0||x.abre<7||x.cierre>24||x.cierre<=x.abre)return msg('Revisa los datos: horario entre 7 y 24.');
    await updateDoc(doc(db,'canchas',d.editar),x);msg('Cambios guardados.')}
   if(d.guardapago){await setDoc(doc(db,'config','pago'),{transferencia:$('#ptr').value,otros:$('#pot').value,link:$('#pli').value.trim(),whatsapp:$('#pwa').value.trim(),clubes:$('#pcl').value,finde:$('#pfi').checked});msg('Datos de pago guardados.')}
-  if(d.anular&&confirm('¿Anular la reserva?')){const b=writeBatch(db);b.delete(doc(db,'reservas',d.anular));b.delete(doc(db,'slots',d.anular));await b.commit()}
+  if(d.anular&&confirm('¿Anular la reserva?')){const b=writeBatch(db);b.delete(doc(db,'reservas',d.anular));b.delete(doc(db,'slots',d.anular));await b.commit();if(programa.some(x=>x.id===d.anular))await publicar(programa.filter(x=>x.id!==d.anular))}
   if(d.del&&confirm('¿Eliminar?'))await deleteDoc(doc(db,tab,d.del));
  }catch(x){error(x)}
 };
